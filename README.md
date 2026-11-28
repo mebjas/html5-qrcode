@@ -9,16 +9,6 @@ If interested, please reach out at `minhazav@gmail.com`.
 > **Important** The project is in maintenance mode until further notice. The author shall not be able to make any bug fixes or improvements for the time-being. Pull requests also won't be merged for the timebeing. If you have a fork you can maintain - please share the details to minhazav@gmail.com. I am happy to advertise them here!
 > Ok to use the project as is. Example: [scanapp.org](https://scanapp.org).
 
-## More tools from ScanApp
-
-Need to prepare images or work with PDFs? ScanApp also offers free browser tools:
-
-- [Image compressor](https://scanapp.org/image-compressor/?utm_source=github&utm_medium=referral&utm_campaign=html5_qrcode_readme&utm_content=image_compressor) — batch-compress JPG, PNG and WebP images with quality and size controls.
-- [Image to PDF](https://scanapp.org/image-to-pdf/?utm_source=github&utm_medium=referral&utm_campaign=html5_qrcode_readme&utm_content=image_to_pdf) — turn images into individual PDF files.
-- [Scan QR codes from PDF](https://scanapp.org/scan-qr-code-from-pdf/?utm_source=github&utm_medium=referral&utm_campaign=html5_qrcode_readme&utm_content=pdf_qr_scanner) — choose a PDF page and read its QR code without taking a screenshot.
-
-These tools process your files locally in your browser, without uploading them. No signup required.
-
 ## Lightweight & cross platform QR Code and Bar code scanning library for the web
 
 Use this lightweight library to easily / quickly integrate QR code, bar code, and other common code scanning capabilities to your web application.
@@ -412,3 +402,13 @@ Also, huge thanks to following organizations for non monitery sponsorships
 
 ## Credits
 The decoder used for the QR code reading is from `Zxing-js` https://github.com/zxing-js/library<br />
+
+### More tools from ScanApp
+
+Need to prepare images or work with PDFs? ScanApp also offers free browser tools:
+
+- [Image compressor](https://scanapp.org/image-compressor/?utm_source=github&utm_medium=referral&utm_campaign=html5_qrcode_readme&utm_content=image_compressor) — batch-compress JPG, PNG and WebP images with quality and size controls.
+- [Image to PDF](https://scanapp.org/image-to-pdf/?utm_source=github&utm_medium=referral&utm_campaign=html5_qrcode_readme&utm_content=image_to_pdf) — turn images into individual PDF files.
+- [Scan QR codes from PDF](https://scanapp.org/scan-qr-code-from-pdf/?utm_source=github&utm_medium=referral&utm_campaign=html5_qrcode_readme&utm_content=pdf_qr_scanner) — choose a PDF page and read its QR code without taking a screenshot.
+
+These tools process your files locally in your browser, without uploading them. No signup required.
