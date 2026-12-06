@@ -1,0 +1,58 @@
+name: Publish to npm
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - package.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # Needed for npm Trusted Publishing (OIDC) & provenance
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Check if version is already published
+        id: check
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if npm view "html5-qrcode@${VERSION}" version >/dev/null 2>&1; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install dependencies
+        if: steps.check.outputs.published == 'false'
+        run: npm ci
+
+      - name: Run tests
+        if: steps.check.outputs.published == 'false'
+        run: npm test
+
+      - name: Build package
+        if: steps.check.outputs.published == 'false'
+        run: npm run build
+
+      - name: Ensure npm supports OIDC Trusted Publishing
+        if: steps.check.outputs.published == 'false'
+        run: npm install -g npm@latest
+
+      - name: Publish to npm
+        if: steps.check.outputs.published == 'false'
+        working-directory: dist
+        run: npm publish --provenance
