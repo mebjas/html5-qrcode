@@ -50,7 +50,7 @@ jobs:
 
       - name: Ensure npm supports OIDC Trusted Publishing
         if: steps.check.outputs.published == 'false'
-        run: npm install -g npm@latest
+        run: npm install -g npm@11
 
       - name: Publish to npm
         if: steps.check.outputs.published == 'false'
