@@ -1,3 +1,11 @@
+### Version 2.3.9
+-   Fix `scanFileV2()` rejecting with raw DOM `Event` (`"[object Event]"`) on image load errors - [Issue#1082](https://github.com/mebjas/html5-qrcode/issues/1082).
+-   Guard `removeChild` calls against null or detached nodes in `Html5Qrcode.stop()`, `Html5QrcodeScanner`, and `RenderedCameraImpl` - [Issue#1058](https://github.com/mebjas/html5-qrcode/issues/1058).
+-   Guard null header message container on scanner unmount in `Html5QrcodeScanner` - [Issue#1016](https://github.com/mebjas/html5-qrcode/issues/1016).
+-   Fix `foreverScan()` flipped-frame retry to actually mirror canvas pixels via `drawImage` and restore canvas transform - [Issue#979](https://github.com/mebjas/html5-qrcode/issues/979).
+-   Enable `inlineSources` in `tsconfig.json` and align `build:copy_windows` to eliminate `ENOENT` source-map warnings - [Issue#975](https://github.com/mebjas/html5-qrcode/issues/975).
+-   Document `Html5Qrcode.getRunningTrackCameraCapabilities().torchFeature()` - [Issue#1050](https://github.com/mebjas/html5-qrcode/issues/1050).
+
 ### Version 2.3.8
  -   `Scanner Paused` color tone changes.
  -   Misc code refactor.

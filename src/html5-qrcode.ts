@@ -563,7 +563,8 @@ export class Html5Qrcode {
                 return;
             }
             let childElement = document.getElementById(Constants.SHADED_REGION_ELEMENT_ID);
-            if (childElement) {
+            if (childElement && this.element
+                && childElement.parentNode === this.element) {
                 this.element.removeChild(childElement);
             }
          };
@@ -572,10 +573,11 @@ export class Html5Qrcode {
         return this.renderedCamera!.close().then(() => {
             $this.renderedCamera = null;
 
-            if ($this.element) {
-                $this.element.removeChild($this.canvasElement!);
-                $this.canvasElement = null;
+            if ($this.element && $this.canvasElement
+                && $this.canvasElement.parentNode === $this.element) {
+                $this.element.removeChild($this.canvasElement);
             }
+            $this.canvasElement = null;
 
             removeQrRegion();
             if ($this.qrRegion) {
@@ -738,10 +740,14 @@ export class Html5Qrcode {
                 }
             };
 
-            inputImage.onerror = reject;
-            inputImage.onabort = reject;
-            inputImage.onstalled = reject;
-            inputImage.onsuspend = reject;
+            inputImage.onerror = () => {
+                reject(
+                    "Error loading image file. The file may be corrupted or in"
+                    + " an unsupported format.");
+            };
+            inputImage.onabort = () => reject("Image loading was aborted.");
+            inputImage.onstalled = () => reject("Image loading stalled.");
+            inputImage.onsuspend = () => reject("Image loading was suspended.");
             inputImage.src = URL.createObjectURL(imageFile);
         });
     }
@@ -799,10 +805,21 @@ export class Html5Qrcode {
     }
 
     /**
-     * Returns {@link CameraCapabilities} of the running video track.
-     * 
-     * TODO(minhazav): Document this API, currently hidden.
-     * 
+     * Returns {@link CameraCapabilities} of the running video track, including
+     * torch/flashlight and zoom controls when supported by the device.
+     *
+     * Important:
+     *  1. Must be called only while camera-based scanning is in progress.
+     *
+     * @example
+     * ```ts
+     * const capabilities = html5QrCode.getRunningTrackCameraCapabilities();
+     * const torch = capabilities.torchFeature();
+     * if (torch.isSupported()) {
+     *     await torch.apply(true); // Turn torch on
+     * }
+     * ```
+     *
      * @returns capabilities of the running camera.
      * @throws error if the scanning is not in running state.
      */
@@ -1218,9 +1235,14 @@ export class Html5Qrcode {
         this.scanContext(qrCodeSuccessCallback, qrCodeErrorCallback)
             .then((isSuccessfull) => {
                 // Previous scan failed and disableFlip is off.
-                if (!isSuccessfull && internalConfig.disableFlip !== true) {
-                    this.context!.translate(this.context!.canvas.width, 0);
-                    this.context!.scale(-1, 1);
+                if (!isSuccessfull
+                    && internalConfig.disableFlip !== true
+                    && this.context) {
+                    this.context.save();
+                    this.context.translate(this.context.canvas.width, 0);
+                    this.context.scale(-1, 1);
+                    this.context.drawImage(this.context.canvas, 0, 0);
+                    this.context.restore();
                     this.scanContext(qrCodeSuccessCallback, qrCodeErrorCallback)
                         .finally(() => {
                             triggerNextScan();

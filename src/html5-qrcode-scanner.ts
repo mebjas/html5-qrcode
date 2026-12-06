@@ -561,7 +561,10 @@ export class Html5QrcodeScanner {
             $this.showHideScanTypeSwapLink(true);
             $this.resetHeaderMessage();
             if (cameras && cameras.length > 0) {
-                scpCameraScanRegion.removeChild(requestPermissionContainer);
+                if (requestPermissionContainer.parentNode
+                    === scpCameraScanRegion) {
+                    scpCameraScanRegion.removeChild(requestPermissionContainer);
+                }
                 $this.renderCameraSelection(cameras);
             } else {
                 $this.setHeaderMessage(
@@ -997,19 +1000,36 @@ export class Html5QrcodeScanner {
     }
 
     private resetHeaderMessage() {
-        const messageDiv = document.getElementById(
-            this.getHeaderMessageContainerId())!;
+        const messageDiv = this.getHeaderMessageDiv();
+        if (!messageDiv) {
+            return;
+        }
         messageDiv.style.display = "none";
     }
 
     private setHeaderMessage(
-        messageText: string, scannerStatus?: Html5QrcodeScannerStatus) {
+        messageText: string | unknown,
+        scannerStatus?: Html5QrcodeScannerStatus) {
         if (!scannerStatus) {
             scannerStatus = Html5QrcodeScannerStatus.STATUS_DEFAULT;
         }
 
+        let normalizedMessage: string;
+        if (typeof messageText === "string") {
+            normalizedMessage = messageText;
+        } else if (messageText instanceof Error) {
+            normalizedMessage = messageText.message || String(messageText);
+        } else if (typeof Event !== "undefined" && messageText instanceof Event) {
+            normalizedMessage = `Failed with event: ${messageText.type}`;
+        } else {
+            normalizedMessage = String(messageText);
+        }
+
         const messageDiv = this.getHeaderMessageDiv();
-        messageDiv.innerText = messageText;
+        if (!messageDiv) {
+            return;
+        }
+        messageDiv.innerText = normalizedMessage;
         messageDiv.style.display = "block";
 
         switch (scannerStatus) {
@@ -1129,8 +1149,8 @@ export class Html5QrcodeScanner {
         return document.getElementById(this.getDashboardSectionSwapLinkId())!;
     }
 
-    private getHeaderMessageDiv(): HTMLElement {
-        return document.getElementById(this.getHeaderMessageContainerId())!;
+    private getHeaderMessageDiv(): HTMLElement | null {
+        return document.getElementById(this.getHeaderMessageContainerId());
     }
     //#endregion
     //#endregion
