@@ -805,10 +805,21 @@ export class Html5Qrcode {
     }
 
     /**
-     * Returns {@link CameraCapabilities} of the running video track.
-     * 
-     * TODO(minhazav): Document this API, currently hidden.
-     * 
+     * Returns {@link CameraCapabilities} of the running video track, including
+     * torch/flashlight and zoom controls when supported by the device.
+     *
+     * Important:
+     *  1. Must be called only while camera-based scanning is in progress.
+     *
+     * @example
+     * ```ts
+     * const capabilities = html5QrCode.getRunningTrackCameraCapabilities();
+     * const torch = capabilities.torchFeature();
+     * if (torch.isSupported()) {
+     *     await torch.apply(true); // Turn torch on
+     * }
+     * ```
+     *
      * @returns capabilities of the running camera.
      * @throws error if the scanning is not in running state.
      */
