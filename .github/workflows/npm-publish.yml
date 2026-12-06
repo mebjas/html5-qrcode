@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write # Needed to create GitHub Releases & tags
   id-token: write # Needed for npm Trusted Publishing (OIDC) & provenance
 
 jobs:
@@ -50,9 +50,44 @@ jobs:
 
       - name: Ensure npm supports OIDC Trusted Publishing
         if: steps.check.outputs.published == 'false'
-        run: npm install -g npm@latest
+        run: npm install -g npm@11
 
       - name: Publish to npm
         if: steps.check.outputs.published == 'false'
         working-directory: dist
         run: npm publish --provenance
+
+      - name: Create GitHub Release
+        if: steps.check.outputs.published == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          TAG="v${VERSION}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists, skipping."
+            exit 0
+          fi
+          node -e '
+            const fs = require("fs");
+            const version = process.env.VERSION;
+            const lines = fs.readFileSync("changelog.md", "utf8").split(/\r?\n/);
+            const escaped = version.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            const headerRe = new RegExp("^###\\s+Version\\s+" + escaped + "\\b");
+            const nextHeaderRe = /^###\s+Version\s+/;
+            let capturing = false;
+            const out = [];
+            for (const line of lines) {
+              if (!capturing) {
+                if (headerRe.test(line)) { capturing = true; out.push(line); }
+              } else {
+                if (nextHeaderRe.test(line)) break;
+                out.push(line);
+              }
+            }
+            const notes = out.join("\n").trim() || `Release v${version}`;
+            fs.writeFileSync("release_notes.md", notes + "\n");
+          '
+          gh release create "$TAG" dist/html5-qrcode.min.js \
+            --title "$TAG" \
+            --notes-file release_notes.md
