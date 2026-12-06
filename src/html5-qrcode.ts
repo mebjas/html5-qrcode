@@ -563,7 +563,8 @@ export class Html5Qrcode {
                 return;
             }
             let childElement = document.getElementById(Constants.SHADED_REGION_ELEMENT_ID);
-            if (childElement) {
+            if (childElement && this.element
+                && childElement.parentNode === this.element) {
                 this.element.removeChild(childElement);
             }
          };
@@ -572,10 +573,11 @@ export class Html5Qrcode {
         return this.renderedCamera!.close().then(() => {
             $this.renderedCamera = null;
 
-            if ($this.element) {
-                $this.element.removeChild($this.canvasElement!);
-                $this.canvasElement = null;
+            if ($this.element && $this.canvasElement
+                && $this.canvasElement.parentNode === $this.element) {
+                $this.element.removeChild($this.canvasElement);
             }
+            $this.canvasElement = null;
 
             removeQrRegion();
             if ($this.qrRegion) {

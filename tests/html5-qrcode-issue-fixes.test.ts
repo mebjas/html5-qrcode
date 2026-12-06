@@ -82,3 +82,82 @@ describe("Issue #1082 - Image load error handling", () => {
         expect(headerMsg!.innerText).to.include("error");
     });
 });
+
+describe("Issue #1058 - Guarded removeChild calls", () => {
+    let container: HTMLDivElement;
+
+    beforeEach(() => {
+        container = document.createElement("div");
+        container.id = "reader-1058";
+        document.body.appendChild(container);
+    });
+
+    afterEach(() => {
+        if (container.parentNode) {
+            container.parentNode.removeChild(container);
+        }
+    });
+
+    it("Html5Qrcode.stop does not throw when canvasElement is null or detached", async () => {
+        const scanner = new Html5Qrcode("reader-1058");
+        const internal = scanner as unknown as {
+            element: HTMLElement | null;
+            canvasElement: HTMLCanvasElement | null;
+            isScanning: boolean;
+            renderedCamera: { close: () => Promise<void> } | null;
+            stateManagerProxy: {
+                isScanning: () => boolean;
+                canTransitionTo: () => boolean;
+                startTransition: () => { execute: () => void };
+            };
+            hidePausedState: () => void;
+        };
+
+        internal.isScanning = true;
+        internal.canvasElement = null;
+        internal.renderedCamera = { close: async () => {} };
+        internal.hidePausedState = () => {};
+        internal.stateManagerProxy = {
+            isScanning: () => true,
+            canTransitionTo: () => true,
+            startTransition: () => ({ execute: () => {} })
+        };
+
+        await scanner.stop();
+        expect(internal.canvasElement).to.be.null;
+    });
+
+    it("Html5Qrcode.stop does not throw when canvasElement was moved to another parent", async () => {
+        const scanner = new Html5Qrcode("reader-1058");
+        const otherParent = document.createElement("div");
+        const detachedCanvas = document.createElement("canvas");
+        otherParent.appendChild(detachedCanvas);
+
+        const internal = scanner as unknown as {
+            element: HTMLElement | null;
+            canvasElement: HTMLCanvasElement | null;
+            isScanning: boolean;
+            renderedCamera: { close: () => Promise<void> } | null;
+            stateManagerProxy: {
+                isScanning: () => boolean;
+                canTransitionTo: () => boolean;
+                startTransition: () => { execute: () => void };
+            };
+            hidePausedState: () => void;
+        };
+
+        internal.isScanning = true;
+        internal.canvasElement = detachedCanvas;
+        internal.renderedCamera = { close: async () => {} };
+        internal.hidePausedState = () => {};
+        internal.stateManagerProxy = {
+            isScanning: () => true,
+            canTransitionTo: () => true,
+            startTransition: () => ({ execute: () => {} })
+        };
+
+        await scanner.stop();
+        expect(internal.canvasElement).to.be.null;
+        expect(detachedCanvas.parentNode).to.equal(otherParent);
+    });
+});
