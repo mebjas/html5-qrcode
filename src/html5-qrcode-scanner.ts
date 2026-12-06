@@ -1000,8 +1000,10 @@ export class Html5QrcodeScanner {
     }
 
     private resetHeaderMessage() {
-        const messageDiv = document.getElementById(
-            this.getHeaderMessageContainerId())!;
+        const messageDiv = this.getHeaderMessageDiv();
+        if (!messageDiv) {
+            return;
+        }
         messageDiv.style.display = "none";
     }
 
@@ -1024,6 +1026,9 @@ export class Html5QrcodeScanner {
         }
 
         const messageDiv = this.getHeaderMessageDiv();
+        if (!messageDiv) {
+            return;
+        }
         messageDiv.innerText = normalizedMessage;
         messageDiv.style.display = "block";
 
@@ -1144,8 +1149,8 @@ export class Html5QrcodeScanner {
         return document.getElementById(this.getDashboardSectionSwapLinkId())!;
     }
 
-    private getHeaderMessageDiv(): HTMLElement {
-        return document.getElementById(this.getHeaderMessageContainerId())!;
+    private getHeaderMessageDiv(): HTMLElement | null {
+        return document.getElementById(this.getHeaderMessageContainerId());
     }
     //#endregion
     //#endregion

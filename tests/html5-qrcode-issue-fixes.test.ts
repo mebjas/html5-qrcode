@@ -161,3 +161,36 @@ describe("Issue #1058 - Guarded removeChild calls", () => {
         expect(detachedCanvas.parentNode).to.equal(otherParent);
     });
 });
+
+describe("Issue #1016 - Null messageDiv guards in Html5QrcodeScanner", () => {
+    let container: HTMLDivElement;
+
+    beforeEach(() => {
+        container = document.createElement("div");
+        container.id = "reader-1016";
+        document.body.appendChild(container);
+    });
+
+    afterEach(() => {
+        if (container.parentNode) {
+            container.parentNode.removeChild(container);
+        }
+    });
+
+    it("setHeaderMessage and resetHeaderMessage do not throw after container unmount", () => {
+        const scanner = new Html5QrcodeScanner(
+            "reader-1016", { fps: 10, rememberLastUsedCamera: false }, false);
+        scanner.render(() => {}, () => {});
+
+        // Simulate SPA unmount / DOM removal before async callback resolves
+        document.body.removeChild(container);
+
+        const internal = scanner as unknown as {
+            setHeaderMessage: (msg: unknown) => void;
+            resetHeaderMessage: () => void;
+        };
+
+        expect(() => internal.setHeaderMessage("camera error")).to.not.throw();
+        expect(() => internal.resetHeaderMessage()).to.not.throw();
+    });
+});
