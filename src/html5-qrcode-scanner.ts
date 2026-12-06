@@ -1003,13 +1003,25 @@ export class Html5QrcodeScanner {
     }
 
     private setHeaderMessage(
-        messageText: string, scannerStatus?: Html5QrcodeScannerStatus) {
+        messageText: string | unknown,
+        scannerStatus?: Html5QrcodeScannerStatus) {
         if (!scannerStatus) {
             scannerStatus = Html5QrcodeScannerStatus.STATUS_DEFAULT;
         }
 
+        let normalizedMessage: string;
+        if (typeof messageText === "string") {
+            normalizedMessage = messageText;
+        } else if (messageText instanceof Error) {
+            normalizedMessage = messageText.message || String(messageText);
+        } else if (typeof Event !== "undefined" && messageText instanceof Event) {
+            normalizedMessage = `Failed with event: ${messageText.type}`;
+        } else {
+            normalizedMessage = String(messageText);
+        }
+
         const messageDiv = this.getHeaderMessageDiv();
-        messageDiv.innerText = messageText;
+        messageDiv.innerText = normalizedMessage;
         messageDiv.style.display = "block";
 
         switch (scannerStatus) {

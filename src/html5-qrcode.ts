@@ -738,10 +738,14 @@ export class Html5Qrcode {
                 }
             };
 
-            inputImage.onerror = reject;
-            inputImage.onabort = reject;
-            inputImage.onstalled = reject;
-            inputImage.onsuspend = reject;
+            inputImage.onerror = () => {
+                reject(
+                    "Error loading image file. The file may be corrupted or in"
+                    + " an unsupported format.");
+            };
+            inputImage.onabort = () => reject("Image loading was aborted.");
+            inputImage.onstalled = () => reject("Image loading stalled.");
+            inputImage.onsuspend = () => reject("Image loading was suspended.");
             inputImage.src = URL.createObjectURL(imageFile);
         });
     }
