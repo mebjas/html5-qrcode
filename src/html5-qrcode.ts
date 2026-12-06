@@ -1235,9 +1235,14 @@ export class Html5Qrcode {
         this.scanContext(qrCodeSuccessCallback, qrCodeErrorCallback)
             .then((isSuccessfull) => {
                 // Previous scan failed and disableFlip is off.
-                if (!isSuccessfull && internalConfig.disableFlip !== true) {
-                    this.context!.translate(this.context!.canvas.width, 0);
-                    this.context!.scale(-1, 1);
+                if (!isSuccessfull
+                    && internalConfig.disableFlip !== true
+                    && this.context) {
+                    this.context.save();
+                    this.context.translate(this.context.canvas.width, 0);
+                    this.context.scale(-1, 1);
+                    this.context.drawImage(this.context.canvas, 0, 0);
+                    this.context.restore();
                     this.scanContext(qrCodeSuccessCallback, qrCodeErrorCallback)
                         .finally(() => {
                             triggerNextScan();

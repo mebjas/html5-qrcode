@@ -194,3 +194,81 @@ describe("Issue #1016 - Null messageDiv guards in Html5QrcodeScanner", () => {
         expect(() => internal.resetHeaderMessage()).to.not.throw();
     });
 });
+
+describe("Issue #979 - foreverScan canvas flip and transform restore", () => {
+    let container: HTMLDivElement;
+
+    beforeEach(() => {
+        container = document.createElement("div");
+        container.id = "reader-979";
+        document.body.appendChild(container);
+    });
+
+    afterEach(() => {
+        if (container.parentNode) {
+            container.parentNode.removeChild(container);
+        }
+    });
+
+    it("saves, flips with drawImage, and restores transform on failed scan retry", async () => {
+        const scanner = new Html5Qrcode("reader-979");
+        const calls: string[] = [];
+        const mockCanvas = { width: 200, height: 200 } as HTMLCanvasElement;
+        const mockContext = {
+            canvas: mockCanvas,
+            save: () => { calls.push("save"); },
+            translate: (x: number, y: number) => { calls.push(`translate(${x},${y})`); },
+            scale: (x: number, y: number) => { calls.push(`scale(${x},${y})`); },
+            drawImage: (img: unknown, x: number, y: number) => {
+                calls.push(img === mockCanvas ? `drawImage(self,${x},${y})` : `drawImage(video,${x},${y})`);
+            },
+            restore: () => { calls.push("restore"); }
+        };
+
+        let scanAttempts = 0;
+        const internal = scanner as unknown as {
+            shouldScan: boolean;
+            isScanning: boolean;
+            foreverScanTimeout: ReturnType<typeof setTimeout> | null;
+            renderedCamera: {
+                getSurface: () => { videoWidth: number; videoHeight: number; clientWidth: number; clientHeight: number };
+            } | null;
+            qrRegion: { x: number; y: number; width: number; height: number } | null;
+            context: unknown;
+            scanContext: () => Promise<boolean>;
+            foreverScan: (cfg: unknown, onOk: () => void, onErr: () => void) => void;
+        };
+
+        internal.shouldScan = true;
+        internal.isScanning = true;
+        internal.renderedCamera = {
+            getSurface: () => ({ videoWidth: 200, videoHeight: 200, clientWidth: 200, clientHeight: 200 })
+        };
+        internal.qrRegion = { x: 0, y: 0, width: 200, height: 200 };
+        internal.context = mockContext;
+        internal.scanContext = async () => {
+            scanAttempts++;
+            calls.push(`scanContext#${scanAttempts}`);
+            internal.shouldScan = false; // stop after retry
+            return false;
+        };
+
+        internal.foreverScan({ fps: 10, disableFlip: false }, () => {}, () => {});
+
+        await new Promise((r) => setTimeout(r, 20));
+        if (internal.foreverScanTimeout) {
+            clearTimeout(internal.foreverScanTimeout);
+        }
+
+        expect(calls).to.deep.equal([
+            "drawImage(video,0,0)",
+            "scanContext#1",
+            "save",
+            "translate(200,0)",
+            "scale(-1,1)",
+            "drawImage(self,0,0)",
+            "restore",
+            "scanContext#2"
+        ]);
+    });
+});
