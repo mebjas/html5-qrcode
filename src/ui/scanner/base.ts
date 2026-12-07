@@ -11,6 +11,9 @@
 /**
  * Id and classes of UI elements, for developers to configure the theme of
  * end to end scanner using css.
+ *
+ * <p>Exported from the package root, for example:
+ * {@code document.getElementById(PublicUiElementIdAndClasses.CAMERA_START_BUTTON_ID)}.
  */
 export class PublicUiElementIdAndClasses {
     //#region Public list of element IDs for major UI elements.
@@ -63,9 +66,11 @@ export class PublicUiElementIdAndClasses {
  */
 export class BaseUiElementFactory {
     /**
-     * Creates {@link HTMLElement} of given {@param elementType}.
+     * Creates {@link HTMLElement} of given {@param elementType}, with the
+     * given id and {@link PublicUiElementIdAndClasses.ALL_ELEMENT_CLASS}.
      * 
-     * @param elementType Type of element to create, example 
+     * @param elementType Type of element to create, example "button".
+     * @param elementId Id to assign to the element.
      */
     public static createElement<Type extends HTMLElement>(
         elementType: string, elementId: string): Type {

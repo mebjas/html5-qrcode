@@ -30,3 +30,7 @@ export {
     CameraCapabilities,
     CameraDevice
 } from "./camera/core";
+export {
+    BaseUiElementFactory,
+    PublicUiElementIdAndClasses
+} from "./ui/scanner/base";
