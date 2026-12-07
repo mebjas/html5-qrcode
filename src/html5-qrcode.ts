@@ -47,6 +47,7 @@ import {
     StateManagerTransaction,
     Html5QrcodeScannerState
 } from "./state-manager";
+import { PublicUiElementIdAndClasses } from "./ui/scanner/base";
 
 class Constants extends Html5QrcodeConstants {
     //#region static constants
@@ -1131,6 +1132,10 @@ export class Html5Qrcode {
     // TODO(mebjas): Convert this to a standard message viewer.
     private createScannerPausedUiElement(rootElement: HTMLElement) {
         const scannerPausedUiElement = document.createElement("div");
+        scannerPausedUiElement.id
+            = PublicUiElementIdAndClasses.SCANNER_PAUSED_UI_ID;
+        scannerPausedUiElement.classList.add(
+            PublicUiElementIdAndClasses.ALL_ELEMENT_CLASS);
         scannerPausedUiElement.innerText = Html5QrcodeStrings.scannerPaused();
         scannerPausedUiElement.style.display = "none";
         scannerPausedUiElement.style.position = "absolute";

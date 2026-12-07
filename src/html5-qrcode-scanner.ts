@@ -142,6 +142,19 @@ export interface Html5QrcodeScannerConfig
      * TODO(minhazav): Document this API, currently hidden.
      */
     defaultZoomValueIfSupported?: number | undefined;
+
+    /**
+     * If `true` the camera selection will default to the first back facing
+     * camera (based on camera label containing "back", "rear" or
+     * "environment"), if one is found. Otherwise the first camera is selected
+     * as before.
+     *
+     * A camera restored via {@link rememberLastUsedCamera} takes precedence
+     * over this option.
+     *
+     * Note: default value is `false`.
+     */
+    defaultToBackCamera?: boolean | undefined;
 }
 
 function toHtml5QrcodeCameraScanConfig(config: Html5QrcodeScannerConfig)
@@ -747,6 +760,10 @@ export class Html5QrcodeScanner {
 
         let cameraSelectUi: CameraSelectionUi = CameraSelectionUi.create(
             scpCameraScanRegion, cameras);
+        if (this.config.defaultToBackCamera === true) {
+            // Last used camera, if remembered, overrides this selection below.
+            cameraSelectUi.selectBackCameraIfAvailable();
+        }
 
         // Camera Action Buttons.
         const cameraActionContainer = document.createElement("span");
@@ -1073,6 +1090,9 @@ export class Html5QrcodeScanner {
         }
 
         this.cameraScanImage = new Image;
+        this.cameraScanImage.id = PublicUiElementIdAndClasses.CAMERA_SCAN_IMAGE_ID;
+        this.cameraScanImage.classList.add(
+            PublicUiElementIdAndClasses.ALL_ELEMENT_CLASS);
         this.cameraScanImage.onload = (_) => {
             qrCodeScanRegion.innerHTML = "<br>";
             qrCodeScanRegion.appendChild($this.cameraScanImage!);
@@ -1095,6 +1115,9 @@ export class Html5QrcodeScanner {
         }
 
         this.fileScanImage = new Image;
+        this.fileScanImage.id = PublicUiElementIdAndClasses.FILE_SCAN_IMAGE_ID;
+        this.fileScanImage.classList.add(
+            PublicUiElementIdAndClasses.ALL_ELEMENT_CLASS);
         this.fileScanImage.onload = (_) => {
             qrCodeScanRegion.innerHTML = "<br>";
             qrCodeScanRegion.appendChild($this.fileScanImage!);
