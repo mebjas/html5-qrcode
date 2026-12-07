@@ -11,9 +11,9 @@
  import {
     BaseUiElementFactory,
     PublicUiElementIdAndClasses
-} from "./base";
+} from "./base.js";
 
-import { Html5QrcodeScannerStrings } from "../../strings";
+import { Html5QrcodeScannerStrings } from "../../strings.js";
 
 /** Callback when zoom value changes with the slider UI. */
 export type OnCameraZoomValueChangeCallback = (zoomValue: number) => void;

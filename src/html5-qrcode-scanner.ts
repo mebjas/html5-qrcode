@@ -20,58 +20,58 @@ import {
     Logger,
     isNullOrUndefined,
     clip,
-} from "./core";
+} from "./core.js";
 
-import { CameraCapabilities } from "./camera/core";
+import { CameraCapabilities } from "./camera/core.js";
 
-import { CameraDevice } from "./camera/core";
+import { CameraDevice } from "./camera/core.js";
 
 import {
     Html5Qrcode,
     Html5QrcodeConfigs,
     Html5QrcodeCameraScanConfig,
     Html5QrcodeFullConfig,
-} from "./html5-qrcode";
+} from "./html5-qrcode.js";
 
 import {
     Html5QrcodeScannerStrings,
-} from "./strings";
+} from "./strings.js";
 
 import {
     ASSET_FILE_SCAN,
     ASSET_CAMERA_SCAN,
-} from "./image-assets";
+} from "./image-assets.js";
 
 import {
     PersistedDataManager
-} from "./storage";
+} from "./storage.js";
 
 import {
     LibraryInfoContainer
-} from "./ui";
+} from "./ui.js";
 
 import {
   CameraPermissions
-} from "./camera/permissions";
+} from "./camera/permissions.js";
 
-import { Html5QrcodeScannerState } from "./state-manager";
+import { Html5QrcodeScannerState } from "./state-manager.js";
 
-import { ScanTypeSelector } from "./ui/scanner/scan-type-selector";
+import { ScanTypeSelector } from "./ui/scanner/scan-type-selector.js";
 
-import { TorchButton } from "./ui/scanner/torch-button";
+import { TorchButton } from "./ui/scanner/torch-button.js";
 
 import {
     FileSelectionUi,
     OnFileSelected
-} from "./ui/scanner/file-selection-ui";
+} from "./ui/scanner/file-selection-ui.js";
 
 import {
     BaseUiElementFactory,
     PublicUiElementIdAndClasses
-} from "./ui/scanner/base";
+} from "./ui/scanner/base.js";
 
-import { CameraSelectionUi } from "./ui/scanner/camera-selection-ui";
-import { CameraZoomUi } from "./ui/scanner/camera-zoom-ui";
+import { CameraSelectionUi } from "./ui/scanner/camera-selection-ui.js";
+import { CameraZoomUi } from "./ui/scanner/camera-zoom-ui.js";
 
 /**
  * Different states of QR Code Scanner.
@@ -142,6 +142,19 @@ export interface Html5QrcodeScannerConfig
      * TODO(minhazav): Document this API, currently hidden.
      */
     defaultZoomValueIfSupported?: number | undefined;
+
+    /**
+     * If `true` the camera selection will default to the first back facing
+     * camera (based on camera label containing "back", "rear" or
+     * "environment"), if one is found. Otherwise the first camera is selected
+     * as before.
+     *
+     * A camera restored via {@link rememberLastUsedCamera} takes precedence
+     * over this option.
+     *
+     * Note: default value is `false`.
+     */
+    defaultToBackCamera?: boolean | undefined;
 }
 
 function toHtml5QrcodeCameraScanConfig(config: Html5QrcodeScannerConfig)
@@ -403,6 +416,15 @@ export class Html5QrcodeScanner {
      * Note: Should only be called if {@link Html5QrcodeScanner#getState()}
      *   returns {@link Html5QrcodeScannerState#SCANNING} or 
      *   {@link Html5QrcodeScannerState#PAUSED}.
+     *
+     * The returned `deviceId` is the id of the camera that is currently
+     * streaming, which matches {@link CameraDevice#id} values returned by
+     * {@link Html5Qrcode#getCameras()}.
+     *
+     * @example
+     * ```ts
+     * const cameraId = html5QrcodeScanner.getRunningTrackSettings().deviceId;
+     * ```
      *
      * @returns the supported settings of the running video track.
      * @throws error if the scanning is not in running state.
@@ -747,6 +769,10 @@ export class Html5QrcodeScanner {
 
         let cameraSelectUi: CameraSelectionUi = CameraSelectionUi.create(
             scpCameraScanRegion, cameras);
+        if (this.config.defaultToBackCamera === true) {
+            // Last used camera, if remembered, overrides this selection below.
+            cameraSelectUi.selectBackCameraIfAvailable();
+        }
 
         // Camera Action Buttons.
         const cameraActionContainer = document.createElement("span");
@@ -1073,6 +1099,9 @@ export class Html5QrcodeScanner {
         }
 
         this.cameraScanImage = new Image;
+        this.cameraScanImage.id = PublicUiElementIdAndClasses.CAMERA_SCAN_IMAGE_ID;
+        this.cameraScanImage.classList.add(
+            PublicUiElementIdAndClasses.ALL_ELEMENT_CLASS);
         this.cameraScanImage.onload = (_) => {
             qrCodeScanRegion.innerHTML = "<br>";
             qrCodeScanRegion.appendChild($this.cameraScanImage!);
@@ -1095,6 +1124,9 @@ export class Html5QrcodeScanner {
         }
 
         this.fileScanImage = new Image;
+        this.fileScanImage.id = PublicUiElementIdAndClasses.FILE_SCAN_IMAGE_ID;
+        this.fileScanImage.classList.add(
+            PublicUiElementIdAndClasses.ALL_ELEMENT_CLASS);
         this.fileScanImage.onload = (_) => {
             qrCodeScanRegion.innerHTML = "<br>";
             qrCodeScanRegion.appendChild($this.fileScanImage!);

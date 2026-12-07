@@ -14,7 +14,7 @@ import {
     RenderedCamera,
     RenderingCallbacks,
     BooleanCameraCapability
-} from "./core";
+} from "./core.js";
 
 /** Interface for a range value. */
 interface RangeValue {
@@ -155,7 +155,7 @@ class RenderedCameraImpl implements RenderedCamera {
         this.surface = this.createVideoElement(this.parentElement.clientWidth);
 
         // Setup
-        parentElement.append(this.surface);
+        parentElement.appendChild(this.surface);
     }
 
     private createVideoElement(width: number): HTMLVideoElement {

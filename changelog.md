@@ -1,3 +1,29 @@
+### Version 2.3.10
+
+**Behavior changes**
+-   `formatsToSupport` now accepts format names (e.g. `"QR_CODE"`) in addition to `Html5QrcodeSupportedFormats` values, and they are normalized to the enum values - [Issue#824](https://github.com/mebjas/html5-qrcode/issues/824).
+
+**Bug fixes**
+-   `Html5Qrcode.start()` throws a descriptive `HTML Element with id=... not found` error instead of a `TypeError` when the container element is missing. Like the other argument and state errors of `start()`, `stop()`, `scanFile()` and `scanFileV2()`, it is still thrown synchronously.
+-   Fix `new BarcodeDetector()` failing with an empty format list when `formatsToSupport` was given as strings or only contained formats not supported by the native detector; ZXing is used as fallback - [Issue#824](https://github.com/mebjas/html5-qrcode/issues/824).
+-   Fix native ES module usage of `dist/esm` (CDNs, import maps): relative imports now carry explicit `.js` extensions - [Issue#840](https://github.com/mebjas/html5-qrcode/issues/840).
+-   Fix `Cannot read properties of undefined (reading 'QR_CODE')` when the ES module build is loaded natively in the browser by resolving the vendored ZXing build from the global scope - [Issue#584](https://github.com/mebjas/html5-qrcode/issues/584).
+-   Fix `html5-qrcode.min.js` failing when loaded via dynamic `import()` - [Issue#539](https://github.com/mebjas/html5-qrcode/issues/539).
+-   Fix `ReferenceError: globalThis is not defined` in the vendored ZXing build on older browsers - [Issue#188](https://github.com/mebjas/html5-qrcode/issues/188), [Issue#210](https://github.com/mebjas/html5-qrcode/issues/210).
+-   Make `scanFile()` / `scanFileV2()` work under a Content Security Policy that does not allow `blob:` images by falling back to a `data:` URL, and stop leaking an unused object URL per scan - [Issue#456](https://github.com/mebjas/html5-qrcode/issues/456).
+-   Use `appendChild()` instead of `Element.append()` for compatibility with older browsers - [Issue#107](https://github.com/mebjas/html5-qrcode/issues/107).
+-   `Html5Qrcode.start()` errors now include the reason when the camera is unavailable because the page is not a secure context, or because a Permissions-Policy (e.g. an iframe without `allow="camera"`) blocks it. The hint is appended to the existing message, so checks on the original text keep working - [Issue#120](https://github.com/mebjas/html5-qrcode/issues/120).
+-   Webpack build now fails fast instead of producing a partial `html5-qrcode.min.js` - [Issue#865](https://github.com/mebjas/html5-qrcode/issues/865).
+
+**Features**
+-   `html5-qrcode.min.js` starts with a version and license banner - [Issue#541](https://github.com/mebjas/html5-qrcode/issues/541).
+-   New `Html5QrcodeScannerConfig.defaultToBackCamera` option to preselect the rear camera in `Html5QrcodeScanner` - [Issue#139](https://github.com/mebjas/html5-qrcode/issues/139).
+-   New `experimentalFeatures.tryHarder` option to enable the ZXing `TRY_HARDER` hint - [Issue#669](https://github.com/mebjas/html5-qrcode/issues/669).
+-   Scan results expose `result.rawBytes` when decoded with ZXing - [Issue#435](https://github.com/mebjas/html5-qrcode/issues/435).
+-   Export `BaseUiElementFactory` and `PublicUiElementIdAndClasses` - [Issue#799](https://github.com/mebjas/html5-qrcode/issues/799).
+-   Add stable ids to the camera / file scan placeholder images and the "Scanner paused" overlay - [Issue#843](https://github.com/mebjas/html5-qrcode/issues/843), [Issue#598](https://github.com/mebjas/html5-qrcode/issues/598).
+-   Document how to get the id of the running camera via `getRunningTrackSettings().deviceId` - [Issue#708](https://github.com/mebjas/html5-qrcode/issues/708).
+
 ### Version 2.3.9
 -   Fix `scanFileV2()` rejecting with raw DOM `Event` (`"[object Event]"`) on image load errors - [Issue#1082](https://github.com/mebjas/html5-qrcode/issues/1082).
 -   Guard `removeChild` calls against null or detached nodes in `Html5Qrcode.stop()`, `Html5QrcodeScanner`, and `RenderedCameraImpl` - [Issue#1058](https://github.com/mebjas/html5-qrcode/issues/1058).

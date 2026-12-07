@@ -21,32 +21,34 @@ import {
     Html5QrcodeErrorFactory,
     Html5QrcodeSupportedFormats,
     RobustQrcodeDecoderAsync,
-    isValidHtml5QrcodeSupportedFormats,
+    toHtml5QrcodeSupportedFormat,
     Html5QrcodeConstants,
     Html5QrcodeResult,
     isNullOrUndefined,
     QrDimensions,
     QrDimensionFunction
-} from "./core";
-import { Html5QrcodeStrings } from "./strings";
-import { VideoConstraintsUtil } from "./utils";
-import { Html5QrcodeShim } from "./code-decoder";
-import { CameraFactory } from "./camera/factories";
+} from "./core.js";
+import { Html5QrcodeStrings } from "./strings.js";
+import { VideoConstraintsUtil } from "./utils.js";
+import { Html5QrcodeShim } from "./code-decoder.js";
+import { CameraFactory } from "./camera/factories.js";
 import {
     CameraDevice,
     CameraCapabilities,
     CameraRenderingOptions,
     RenderedCamera,
     RenderingCallbacks
-} from "./camera/core";
-import { CameraRetriever } from "./camera/retriever";
-import { ExperimentalFeaturesConfig } from "./experimental-features";
+} from "./camera/core.js";
+import { CameraRetriever } from "./camera/retriever.js";
+import { CameraEnvironment } from "./camera/environment.js";
+import { ExperimentalFeaturesConfig } from "./experimental-features.js";
 import {
     StateManagerProxy,
     StateManagerFactory,
     StateManagerTransaction,
     Html5QrcodeScannerState
-} from "./state-manager";
+} from "./state-manager.js";
+import { PublicUiElementIdAndClasses } from "./ui/scanner/base.js";
 
 class Constants extends Html5QrcodeConstants {
     //#region static constants
@@ -332,7 +334,9 @@ export class Html5Qrcode {
             this.getSupportedFormats(configOrVerbosityFlag),
             this.getUseBarCodeDetectorIfSupported(configObject),
             this.verbose,
-            this.logger);
+            this.logger,
+            !!experimentalFeatureConfig
+                && experimentalFeatureConfig.tryHarder === true);
 
         this.foreverScanTimeout;
         this.shouldScan = true;
@@ -354,6 +358,10 @@ export class Html5Qrcode {
      * 
      * @returns Promise for starting the scan. The Promise can fail if the user
      * doesn't grant permission or some API is not supported by the browser.
+     *
+     * @throws error synchronously for invalid arguments, if the element is not
+     *  found, or if called in an invalid state (for example while a scan is
+     *  already ongoing).
      */
     public start(
         cameraIdOrConfig: string | MediaTrackConstraints,
@@ -380,9 +388,23 @@ export class Html5Qrcode {
                 = this.verbose ? this.logger.log : () => {};
         }
 
+        // Note: precondition and state errors below are thrown synchronously
+        // (not returned as a rejected Promise) to stay backwards compatible.
+        // See https://github.com/mebjas/html5-qrcode/issues/715.
         const internalConfig = InternalHtml5QrcodeConfig.create(
             configuration, this.logger);
         this.clearElement();
+
+        const element = document.getElementById(this.elementId);
+        if (!element) {
+            throw `HTML Element with id=${this.elementId} not found`;
+        }
+
+        // Start the transition before mutating any instance state, so that a
+        // failed transition leaves shouldScan and element untouched.
+        const toScanningStateChangeTransaction: StateManagerTransaction
+            = this.stateManagerProxy.startTransition(
+                Html5QrcodeScannerState.SCANNING);
 
         // Check if videoConstraints is passed and valid
         let videoConstraintsAvailableAndValid = false;
@@ -399,18 +421,12 @@ export class Html5Qrcode {
         const areVideoConstraintsEnabled = videoConstraintsAvailableAndValid;
 
         // qr shaded box
-        const element = document.getElementById(this.elementId)!;
-        const rootElementWidth = element.clientWidth
-            ? element.clientWidth : Constants.DEFAULT_WIDTH;
         element.style.position = "relative";
 
         this.shouldScan = true;
         this.element = element;
 
         const $this = this;
-        const toScanningStateChangeTransaction: StateManagerTransaction
-            = this.stateManagerProxy.startTransition(
-                Html5QrcodeScannerState.SCANNING);
         return new Promise((resolve, reject) => {
             const videoConstraints = areVideoConstraintsEnabled
                     ? internalConfig.videoConstraints
@@ -456,11 +472,31 @@ export class Html5Qrcode {
                         });
                 }).catch((error) => {
                     toScanningStateChangeTransaction.cancel();
-                    reject(Html5QrcodeStrings.errorGettingUserMedia(error));
+                    // If a Permissions-Policy blocks the camera (for example
+                    // an iframe without allow="camera"), append a hint. The
+                    // original message stays as the prefix so existing
+                    // checks on it keep working (#120).
+                    let errorMessage
+                        = Html5QrcodeStrings.errorGettingUserMedia(error);
+                    if (CameraEnvironment.isCameraBlockedByPermissionsPolicy()) {
+                        errorMessage += " "
+                            + Html5QrcodeStrings
+                                .cameraBlockedByPermissionsPolicyError();
+                    }
+                    reject(errorMessage);
                 });
             }).catch((_) => {
                 toScanningStateChangeTransaction.cancel();
-                reject(Html5QrcodeStrings.cameraStreamingNotSupported());
+                // Browsers hide navigator.mediaDevices on insecure origins.
+                // Append that reason to the generic message, which stays as
+                // the prefix so existing checks on it keep working (#120).
+                let errorMessage
+                    = Html5QrcodeStrings.cameraStreamingNotSupported();
+                if (CameraEnvironment.isKnownInsecureContext()) {
+                    errorMessage += " "
+                        + Html5QrcodeStrings.insecureContextCameraQueryError();
+                }
+                reject(errorMessage);
             });
         });
     }
@@ -542,6 +578,9 @@ export class Html5Qrcode {
      * Stops streaming QR Code video and scanning.
      *
      * @returns Promise for safely closing the video stream.
+     *
+     * @throws error synchronously if the scanner is not running or paused, or
+     *  is in the middle of another state transition.
      */
     public stop(): Promise<void> {
         if (!this.stateManagerProxy.isScanning()) {
@@ -611,6 +650,9 @@ export class Html5Qrcode {
      *   1. QR Code decode failed because enough patterns not found in image.
      *   2. Input file was not image or unable to load the image or other image
      *      load errors.
+     *
+     * @throws error synchronously if `imageFile` is not a `File` or a camera
+     *  scan is ongoing.
      */
     public scanFile(
         imageFile: File, /* default=true */ showImage?: boolean): Promise<string> {
@@ -630,6 +672,9 @@ export class Html5Qrcode {
      *
      * @returns Promise which resolves with result of type
      * {@link Html5QrcodeResult}.
+     *
+     * @throws error synchronously if `imageFile` is not a `File` or a camera
+     *  scan is ongoing.
      * 
      * @beta This is a WIP method, it's available as a public method but not
      * documented.
@@ -653,7 +698,8 @@ export class Html5Qrcode {
         return new Promise((resolve, reject) => {
             this.possiblyCloseLastScanImageFile();
             this.clearElement();
-            this.lastScanImageFile = URL.createObjectURL(imageFile);
+            const imageObjectUrl = URL.createObjectURL(imageFile);
+            this.lastScanImageFile = imageObjectUrl;
 
             const inputImage = new Image;
             inputImage.onload = () => {
@@ -740,15 +786,42 @@ export class Html5Qrcode {
                 }
             };
 
-            inputImage.onerror = () => {
+            const rejectWithImageLoadError = () => {
                 reject(
                     "Error loading image file. The file may be corrupted or in"
                     + " an unsupported format.");
             };
+            let hasRetriedWithDataUrl = false;
+            inputImage.onerror = () => {
+                // Loading from a blob: URL fails if the page's Content
+                // Security Policy doesn't allow blob: in img-src (#456).
+                // Retry once with a data: URL before giving up.
+                if (hasRetriedWithDataUrl
+                    || typeof FileReader === "undefined") {
+                    rejectWithImageLoadError();
+                    return;
+                }
+                hasRetriedWithDataUrl = true;
+                try {
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                        if (typeof reader.result === "string") {
+                            inputImage.src = reader.result;
+                        } else {
+                            rejectWithImageLoadError();
+                        }
+                    };
+                    reader.onerror = rejectWithImageLoadError;
+                    reader.onabort = rejectWithImageLoadError;
+                    reader.readAsDataURL(imageFile);
+                } catch (_) {
+                    rejectWithImageLoadError();
+                }
+            };
             inputImage.onabort = () => reject("Image loading was aborted.");
             inputImage.onstalled = () => reject("Image loading stalled.");
             inputImage.onsuspend = () => reject("Image loading was suspended.");
-            inputImage.src = URL.createObjectURL(imageFile);
+            inputImage.src = imageObjectUrl;
         });
     }
     //#endregion
@@ -795,6 +868,20 @@ export class Html5Qrcode {
      * 
      * Important:
      *  1. Must be called only if the camera based scanning is in progress.
+     *
+     * The returned `deviceId` is the id of the camera that was actually
+     * opened. This is useful when scanning was started with a constraint like
+     * `{ facingMode: "environment" }` and you want to know which camera the
+     * browser picked, for example to persist it or to preselect it in your
+     * own camera picker. The id matches {@link CameraDevice#id} values
+     * returned by {@link Html5Qrcode#getCameras()}.
+     *
+     * @example
+     * ```ts
+     * await html5QrCode.start(
+     *     { facingMode: "environment" }, config, onScanSuccess);
+     * const cameraId = html5QrCode.getRunningTrackSettings().deviceId;
+     * ```
      *
      * @returns settings of the running media track.
      *
@@ -919,8 +1006,13 @@ export class Html5Qrcode {
 
         const supportedFormats: Array<Html5QrcodeSupportedFormats> = [];
         for (const format of configOrVerbosityFlag.formatsToSupport) {
-            if (isValidHtml5QrcodeSupportedFormats(format)) {
-                supportedFormats.push(format);
+            // Accepts the numeric enum values and, for JavaScript users, the
+            // enum names as strings (like "DATA_MATRIX").
+            const normalizedFormat = toHtml5QrcodeSupportedFormat(format);
+            if (normalizedFormat !== undefined) {
+                if (!supportedFormats.includes(normalizedFormat)) {
+                    supportedFormats.push(normalizedFormat);
+                }
             } else {
                 this.logger.warn(
                     `Invalid format: ${format} passed in config, ignoring.`);
@@ -1114,7 +1206,7 @@ export class Html5Qrcode {
         context.canvas.height = qrRegion.height;
 
         // Insert the canvas
-        this.element!.append(canvasElement);
+        this.element!.appendChild(canvasElement);
         if (shouldShadingBeApplied) {
             this.possiblyInsertShadingElement(
                 this.element!, viewfinderWidth, viewfinderHeight, qrDimensions);
@@ -1131,6 +1223,10 @@ export class Html5Qrcode {
     // TODO(mebjas): Convert this to a standard message viewer.
     private createScannerPausedUiElement(rootElement: HTMLElement) {
         const scannerPausedUiElement = document.createElement("div");
+        scannerPausedUiElement.id
+            = PublicUiElementIdAndClasses.SCANNER_PAUSED_UI_ID;
+        scannerPausedUiElement.classList.add(
+            PublicUiElementIdAndClasses.ALL_ELEMENT_CLASS);
         scannerPausedUiElement.innerText = Html5QrcodeStrings.scannerPaused();
         scannerPausedUiElement.style.display = "none";
         scannerPausedUiElement.style.position = "absolute";
@@ -1562,7 +1658,7 @@ export class Html5Qrcode {
                 /* isLeft= */ false);
             this.hasBorderShaders = true;
         }
-        element.append(shadingElement);
+        element.appendChild(shadingElement);
     }
 
     private insertShaderBorders(

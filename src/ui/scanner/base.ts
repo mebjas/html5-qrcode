@@ -11,6 +11,9 @@
 /**
  * Id and classes of UI elements, for developers to configure the theme of
  * end to end scanner using css.
+ *
+ * <p>Exported from the package root, for example:
+ * `document.getElementById(PublicUiElementIdAndClasses.CAMERA_START_BUTTON_ID)`.
  */
 export class PublicUiElementIdAndClasses {
     //#region Public list of element IDs for major UI elements.
@@ -40,10 +43,30 @@ export class PublicUiElementIdAndClasses {
     static ZOOM_SLIDER_ID = "html5-qrcode-input-range-zoom";
 
     /**
-     * Id of the anchor {@code <a>} element used for swapping between file scan
+     * Id of the anchor `<a>` element used for swapping between file scan
      * and camera scan.
      */
     static SCAN_TYPE_CHANGE_ANCHOR_ID = "html5-qrcode-anchor-scan-type-change";
+
+    /**
+     * Id of the placeholder image shown in the scan region before the camera
+     * scan starts.
+     */
+    static CAMERA_SCAN_IMAGE_ID = "html5-qrcode-img-camera-scan";
+
+    /**
+     * Id of the placeholder image shown in the scan region in file scan mode.
+     */
+    static FILE_SCAN_IMAGE_ID = "html5-qrcode-img-file-scan";
+
+    /**
+     * Id of the "Scanner paused" overlay shown when the scanner is paused.
+     *
+     * <p>Note: If multiple scanners are rendered on the same page, scope css
+     * selectors with the parent element, for example
+     * `#reader-1 #html5-qrcode-scanner-paused`.
+     */
+    static SCANNER_PAUSED_UI_ID = "html5-qrcode-scanner-paused";
 
     //#endregion
 
@@ -63,9 +86,11 @@ export class PublicUiElementIdAndClasses {
  */
 export class BaseUiElementFactory {
     /**
-     * Creates {@link HTMLElement} of given {@param elementType}.
+     * Creates {@link HTMLElement} of given `elementType`, with the
+     * given id and {@link PublicUiElementIdAndClasses.ALL_ELEMENT_CLASS}.
      * 
-     * @param elementType Type of element to create, example 
+     * @param elementType Type of element to create, example "button".
+     * @param elementId Id to assign to the element.
      */
     public static createElement<Type extends HTMLElement>(
         elementType: string, elementId: string): Type {

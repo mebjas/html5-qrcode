@@ -8,9 +8,9 @@
  * @author mebjas <minhazav@gmail.com>
  */
 
-import { ASSET_CLOSE_ICON_16PX, ASSET_INFO_ICON_16PX } from "./image-assets";
+import { ASSET_CLOSE_ICON_16PX, ASSET_INFO_ICON_16PX } from "./image-assets.js";
 
-import { LibraryInfoStrings } from "./strings";
+import { LibraryInfoStrings } from "./strings.js";
 
 type OnClickListener0 = () => void;
 

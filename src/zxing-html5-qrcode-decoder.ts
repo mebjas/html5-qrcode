@@ -10,7 +10,7 @@
  * http://www.denso-wave.com/qrcode/faqpatent-e.html
  */
 
-import * as ZXing from "../third_party/zxing-js.umd";
+import * as ZXingModule from "../third_party/zxing-js.umd.js";
 
 import {
     QrcodeResult,
@@ -19,7 +19,39 @@ import {
     Html5QrcodeSupportedFormats,
     Logger,
     QrcodeDecoderAsync
-} from "./core";
+} from "./core.js";
+
+/**
+ * Resolves the ZXing library object.
+ *
+ * Bundlers (webpack, rollup, etc.) and CommonJS expose the vendored UMD build
+ * through the module namespace. When the ESM build is loaded natively in the
+ * browser (e.g. from a CDN or via import maps), the UMD file cannot export
+ * anything and instead attaches itself to `globalThis.ZXing`, leaving the
+ * namespace empty (mebjas/html5-qrcode#584).
+ */
+function resolveZXing(): any {
+    const fromModule: any = ZXingModule;
+    if (fromModule && fromModule.MultiFormatReader) {
+        return fromModule;
+    }
+    // Some interop layers nest the CommonJS exports under `default`.
+    if (fromModule && fromModule.default
+        && fromModule.default.MultiFormatReader) {
+        return fromModule.default;
+    }
+    const globalObject: any = (typeof globalThis !== "undefined")
+        ? globalThis
+        : (typeof self !== "undefined") ? self
+        : (typeof window !== "undefined") ? window : undefined;
+    if (globalObject && globalObject.ZXing
+        && globalObject.ZXing.MultiFormatReader) {
+        return globalObject.ZXing;
+    }
+    return undefined;
+}
+
+const ZXing: any = resolveZXing();
 
 /**
  * ZXing based Code decoder.
@@ -63,10 +95,19 @@ export class ZXingHtml5QrcodeDecoder implements QrcodeDecoderAsync {
     private verbose: boolean;
     private logger: Logger;
 
+    /**
+     * @param requestedFormats formats to decode.
+     * @param verbose verbosity flag.
+     * @param logger logger instance.
+     * @param tryHarder optional, if true sets the ZXing `TRY_HARDER` hint,
+     *  trading CPU time for better detection of hard to read codes. Defaults
+     *  to false.
+     */
     public constructor(
         requestedFormats: Array<Html5QrcodeSupportedFormats>,
         verbose: boolean,
-        logger: Logger) {
+        logger: Logger,
+        tryHarder?: boolean | undefined) {
         if (!ZXing) {
             throw "Use html5qrcode.min.js without edit, ZXing not found.";
         }
@@ -76,8 +117,7 @@ export class ZXingHtml5QrcodeDecoder implements QrcodeDecoderAsync {
         const formats = this.createZXingFormats(requestedFormats);
         const hints = new Map();
         hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, formats);
-        // TODO(minhazav): Make this configurable by developers.
-        hints.set(ZXing.DecodeHintType.TRY_HARDER, false);
+        hints.set(ZXing.DecodeHintType.TRY_HARDER, tryHarder === true);
         this.hints = hints;
     }
 
@@ -112,8 +152,20 @@ export class ZXingHtml5QrcodeDecoder implements QrcodeDecoderAsync {
             text: result.text,
             format: QrcodeResultFormat.create(
                 this.toHtml5QrcodeSupportedFormats(result.format)),
-                debugData: this.createDebugData()
+            debugData: this.createDebugData(),
+            rawBytes: this.getRawBytes(result)
         };
+    }
+
+    /**
+     * Returns raw bytes from the ZXing result, or undefined if not available.
+     */
+    private getRawBytes(result: any): Uint8Array | undefined {
+        if (!result || typeof result.getRawBytes !== "function") {
+            return undefined;
+        }
+        const rawBytes = result.getRawBytes();
+        return rawBytes instanceof Uint8Array ? rawBytes : undefined;
     }
 
     private createReverseFormatMap(): Map<any, Html5QrcodeSupportedFormats> {

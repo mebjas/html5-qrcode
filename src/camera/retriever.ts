@@ -5,8 +5,8 @@
  * @author mebjas <minhazav@gmail.com>
  */
 
-import { CameraDevice } from "./core";
-import { Html5QrcodeStrings } from "../strings";
+import { CameraDevice } from "./core.js";
+import { Html5QrcodeStrings } from "../strings.js";
 
 /** Class for retrieving cameras on the device. */
 export class CameraRetriever {

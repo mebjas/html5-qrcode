@@ -2794,7 +2794,15 @@
         }
     }
 
-    var __awaiter = ((globalThis || global || self || window || undefined) && (globalThis || global || self || window || undefined).__awaiter) || function (thisArg, _arguments, P, generator) {
+    // html5-qrcode: resolve the global object with `typeof` guards. The original
+    // `globalThis || global || self || window` expression throws a ReferenceError
+    // on browsers without `globalThis` (mebjas/html5-qrcode#188), and reading an
+    // undefined `__awaiter` property logs strict-mode warnings (#210).
+    var __html5QrcodeGlobalObject = (typeof globalThis !== 'undefined') ? globalThis
+        : (typeof self !== 'undefined') ? self
+        : (typeof window !== 'undefined') ? window
+        : (typeof global !== 'undefined') ? global : {};
+    var __awaiter = (('__awaiter' in __html5QrcodeGlobalObject) && __html5QrcodeGlobalObject.__awaiter) || function (thisArg, _arguments, P, generator) {
         function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
         return new (P || (P = Promise))(function (resolve, reject) {
             function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }

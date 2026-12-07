@@ -8,14 +8,34 @@
  * http://www.denso-wave.com/qrcode/faqpatent-e.html
  */
 
-import { CameraDevice } from "../../camera/core";
+import { CameraDevice } from "../../camera/core.js";
 import {
     BaseUiElementFactory,
     PublicUiElementIdAndClasses
-} from "./base";
+} from "./base.js";
 import {
     Html5QrcodeScannerStrings
-} from "../../strings";
+} from "../../strings.js";
+
+/** Matches camera labels which typically denote a back facing camera. */
+const BACK_CAMERA_LABEL_REGEX = /back|rear|environment/i;
+
+/**
+ * Returns id of the first camera in {@param cameras} whose label suggests it
+ * is a back facing camera (matches "back", "rear" or "environment", case
+ * insensitive), or {@code null} if there is no such camera.
+ *
+ * <p>Note: Browsers only expose camera labels after camera permission is
+ * granted.
+ */
+export function findBackCameraId(cameras: Array<CameraDevice>): string | null {
+    for (const camera of cameras) {
+        if (camera.label && BACK_CAMERA_LABEL_REGEX.test(camera.label)) {
+            return camera.id;
+        }
+    }
+    return null;
+}
 
 /** Class for rendering and handling camera selection UI. */
 export class CameraSelectionUi {
@@ -107,6 +127,21 @@ export class CameraSelectionUi {
             throw new Error(`${value} is not present in the camera list.`);
         }
         this.selectElement.value = value;
+    }
+
+    /**
+     * Selects the first back facing camera based on camera labels, if any.
+     *
+     * @returns {@code true} if a back facing camera was found and selected,
+     *  {@code false} otherwise (selection is left unchanged).
+     */
+    public selectBackCameraIfAvailable(): boolean {
+        const backCameraId = findBackCameraId(this.cameras);
+        if (backCameraId === null || !this.hasValue(backCameraId)) {
+            return false;
+        }
+        this.setValue(backCameraId);
+        return true;
     }
 
     public hasSingleItem() {

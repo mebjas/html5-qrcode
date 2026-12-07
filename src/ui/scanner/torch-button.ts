@@ -8,12 +8,12 @@
  * http://www.denso-wave.com/qrcode/faqpatent-e.html
  */
 
-import { BooleanCameraCapability } from "../../camera/core";
-import { Html5QrcodeScannerStrings } from "../../strings";
+import { BooleanCameraCapability } from "../../camera/core.js";
+import { Html5QrcodeScannerStrings } from "../../strings.js";
 import {
     BaseUiElementFactory,
     PublicUiElementIdAndClasses
-} from "./base";
+} from "./base.js";
 
 /**
  * Interface for callback that will be called in case of torch action failures.

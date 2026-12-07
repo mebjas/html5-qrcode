@@ -8,11 +8,11 @@
  * http://www.denso-wave.com/qrcode/faqpatent-e.html
  */
 
-import {Html5QrcodeScannerStrings} from "../../strings";
+import {Html5QrcodeScannerStrings} from "../../strings.js";
 import {
     BaseUiElementFactory,
     PublicUiElementIdAndClasses
-} from "./base";
+} from "./base.js";
 
 /**
  * Interface for callback when a file is selected by user using the button.
@@ -52,7 +52,7 @@ export class FileSelectionUi {
         this.fileSelectionButton.addEventListener("click", (_) => {
             fileScanLabel.click();
         });
-        fileScanLabel.append(this.fileSelectionButton);
+        fileScanLabel.appendChild(this.fileSelectionButton);
 
         this.fileScanInput
             = BaseUiElementFactory.createElement<HTMLInputElement>(

@@ -272,6 +272,21 @@ supportedScanTypes: [
 
 If `true` the rendered UI will have button to turn flash on or off based on device + browser support. The value is `false` by default.
 
+#### `defaultToBackCamera` - `boolean | undefined`
+> This is only supported for `Html5QrcodeScanner`.
+
+If `true` the camera selection defaults to the first camera whose label
+contains `back`, `rear` or `environment` (case insensitive). If no camera label
+matches, the first camera is selected as before. A camera restored by
+`rememberLastUsedCamera` takes precedence. The value is `false` by default.
+
+Note: browsers expose camera labels only after camera permission is granted.
+
+```js
+let html5QrcodeScanner = new Html5QrcodeScanner(
+  "reader", { fps: 10, defaultToBackCamera: true }, /* verbose= */ false);
+```
+
 ### Scanning only specific formats
 By default, both camera stream and image files are scanned against all the
 supported code formats.  Both `Html5QrcodeScanner` and `Html5Qrcode` classes can
@@ -341,6 +356,20 @@ const html5QrcodeScanner = new Html5QrcodeScanner(
   /* verbose= */ false);
 html5QrcodeScanner.render(onScanSuccess);
 ```
+
+### Getting the id of the running camera
+
+When scanning is started with a constraint like `{ facingMode: "environment" }`
+the browser picks the camera. Once `start()` resolves, read the id of the
+camera that was actually opened from `getRunningTrackSettings()`:
+
+```js
+await html5QrCode.start(
+  { facingMode: "environment" }, config, qrCodeSuccessCallback);
+const cameraId = html5QrCode.getRunningTrackSettings().deviceId;
+```
+
+The id matches the `id` of the cameras returned by `Html5Qrcode.getCameras()`.
 
 ## Experimental features
 The library now supports some experimental features which are supported in the
