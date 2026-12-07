@@ -52,7 +52,7 @@ export class FileSelectionUi {
         this.fileSelectionButton.addEventListener("click", (_) => {
             fileScanLabel.click();
         });
-        fileScanLabel.append(this.fileSelectionButton);
+        fileScanLabel.appendChild(this.fileSelectionButton);
 
         this.fileScanInput
             = BaseUiElementFactory.createElement<HTMLInputElement>(
