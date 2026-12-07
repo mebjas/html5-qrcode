@@ -10,7 +10,7 @@
  * http://www.denso-wave.com/qrcode/faqpatent-e.html
  */
 
-import * as ZXing from "../third_party/zxing-js.umd.js";
+import * as ZXingModule from "../third_party/zxing-js.umd.js";
 
 import {
     QrcodeResult,
@@ -20,6 +20,38 @@ import {
     Logger,
     QrcodeDecoderAsync
 } from "./core.js";
+
+/**
+ * Resolves the ZXing library object.
+ *
+ * Bundlers (webpack, rollup, etc.) and CommonJS expose the vendored UMD build
+ * through the module namespace. When the ESM build is loaded natively in the
+ * browser (e.g. from a CDN or via import maps), the UMD file cannot export
+ * anything and instead attaches itself to `globalThis.ZXing`, leaving the
+ * namespace empty (mebjas/html5-qrcode#584).
+ */
+function resolveZXing(): any {
+    const fromModule: any = ZXingModule;
+    if (fromModule && fromModule.MultiFormatReader) {
+        return fromModule;
+    }
+    // Some interop layers nest the CommonJS exports under `default`.
+    if (fromModule && fromModule.default
+        && fromModule.default.MultiFormatReader) {
+        return fromModule.default;
+    }
+    const globalObject: any = (typeof globalThis !== "undefined")
+        ? globalThis
+        : (typeof self !== "undefined") ? self
+        : (typeof window !== "undefined") ? window : undefined;
+    if (globalObject && globalObject.ZXing
+        && globalObject.ZXing.MultiFormatReader) {
+        return globalObject.ZXing;
+    }
+    return undefined;
+}
+
+const ZXing: any = resolveZXing();
 
 /**
  * ZXing based Code decoder.
