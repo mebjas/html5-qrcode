@@ -272,6 +272,21 @@ supportedScanTypes: [
 
 If `true` the rendered UI will have button to turn flash on or off based on device + browser support. The value is `false` by default.
 
+#### `defaultToBackCamera` - `boolean | undefined`
+> This is only supported for `Html5QrcodeScanner`.
+
+If `true` the camera selection defaults to the first camera whose label
+contains `back`, `rear` or `environment` (case insensitive). If no camera label
+matches, the first camera is selected as before. A camera restored by
+`rememberLastUsedCamera` takes precedence. The value is `false` by default.
+
+Note: browsers expose camera labels only after camera permission is granted.
+
+```js
+let html5QrcodeScanner = new Html5QrcodeScanner(
+  "reader", { fps: 10, defaultToBackCamera: true }, /* verbose= */ false);
+```
+
 ### Scanning only specific formats
 By default, both camera stream and image files are scanned against all the
 supported code formats.  Both `Html5QrcodeScanner` and `Html5Qrcode` classes can
