@@ -66,8 +66,8 @@ interface BarcodeDetectorResult {
 
     // All formats defined here
     // https://developer.mozilla.org/en-US/docs/Web/API/Barcode_Detection_API#supported_barcode_formats
-    private readonly formatMap: Map<Html5QrcodeSupportedFormats, string>
-        = new Map([
+    private static readonly FORMAT_MAP
+        : Map<Html5QrcodeSupportedFormats, string> = new Map([
             [ Html5QrcodeSupportedFormats.QR_CODE, "qr_code" ],
             [ Html5QrcodeSupportedFormats.AZTEC, "aztec" ],
             [ Html5QrcodeSupportedFormats.CODABAR, "codabar" ],
@@ -82,6 +82,8 @@ interface BarcodeDetectorResult {
             [ Html5QrcodeSupportedFormats.UPC_A, "upc_a" ],
             [ Html5QrcodeSupportedFormats.UPC_E, "upc_e" ]
         ]);
+    private readonly formatMap: Map<Html5QrcodeSupportedFormats, string>
+        = BarcodeDetectorDelegate.FORMAT_MAP;
     private readonly reverseFormatMap: Map<string, Html5QrcodeSupportedFormats>
         = this.createReverseFormatMap();
 
@@ -104,6 +106,23 @@ interface BarcodeDetectorResult {
         }
         const dummyDetector = new BarcodeDetector({formats: [ "qr_code" ]});
         return typeof dummyDetector !== "undefined";
+    }
+
+    /**
+     * Returns true if at least one of the {@code requestedFormats} maps to a
+     * format known to {@class BarcodeDetector}.
+     *
+     * {@class BarcodeDetector} throws if it's constructed with an empty list
+     * of formats, so use a different decoder if this returns false.
+     */
+    public static isAnyFormatSupported(
+        requestedFormats: Array<Html5QrcodeSupportedFormats>): boolean {
+        for (const requestedFormat of requestedFormats) {
+            if (BarcodeDetectorDelegate.FORMAT_MAP.has(requestedFormat)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public constructor(

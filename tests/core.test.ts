@@ -15,16 +15,21 @@ import {
 
 describe("isValidHtml5QrcodeSupportedFormats function", () => {
     it("should return true for supported formats", () => {
-        expect(isValidHtml5QrcodeSupportedFormats("AZTEC")).to.be.true;
-        expect(isValidHtml5QrcodeSupportedFormats("QR_CODE")).to.be.true;
-        expect(isValidHtml5QrcodeSupportedFormats("UPC_A")).to.be.true;
-        expect(isValidHtml5QrcodeSupportedFormats("EAN_8")).to.be.true;
+        expect(isValidHtml5QrcodeSupportedFormats(
+            Html5QrcodeSupportedFormats.AZTEC)).to.be.true;
+        expect(isValidHtml5QrcodeSupportedFormats(
+            Html5QrcodeSupportedFormats.QR_CODE)).to.be.true;
+        expect(isValidHtml5QrcodeSupportedFormats(
+            Html5QrcodeSupportedFormats.UPC_A)).to.be.true;
+        expect(isValidHtml5QrcodeSupportedFormats(
+            Html5QrcodeSupportedFormats.EAN_8)).to.be.true;
     });
 
     it("should return false for unsupported formats", () => {
         expect(isValidHtml5QrcodeSupportedFormats("random")).to.be.false;
         expect(isValidHtml5QrcodeSupportedFormats("")).to.be.false;
-
+        // Enum names are not valid formats, see #824.
+        expect(isValidHtml5QrcodeSupportedFormats("QR_CODE")).to.be.false;
     });
 });
 

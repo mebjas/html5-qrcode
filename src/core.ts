@@ -65,9 +65,42 @@ export enum DecodedTextType {
     URL,
 }
 
-/** Returns true if the passed object instance is a valid format. */
+/**
+ * Returns true if the passed object instance is a valid format.
+ *
+ * Only numeric values of {@link Html5QrcodeSupportedFormats} are valid. The
+ * string names of the enum (like `"QR_CODE"`) are not; use
+ * {@link toHtml5QrcodeSupportedFormat} to convert them.
+ */
 export function isValidHtml5QrcodeSupportedFormats(format: any): boolean {
-    return Object.values(Html5QrcodeSupportedFormats).includes(format);
+    return typeof format === "number"
+        && typeof (Html5QrcodeSupportedFormats as any)[format] === "string";
+}
+
+/**
+ * Converts the passed value to a {@link Html5QrcodeSupportedFormats} value.
+ *
+ * Accepts the numeric enum value (like `Html5QrcodeSupportedFormats.QR_CODE`)
+ * or the enum name as a string (like `"QR_CODE"`), which is useful for
+ * JavaScript users who can't reference the enum directly.
+ *
+ * @returns the matching format, or `undefined` if the value doesn't match any
+ *  supported format.
+ */
+export function toHtml5QrcodeSupportedFormat(value: any)
+    : Html5QrcodeSupportedFormats | undefined {
+    if (isValidHtml5QrcodeSupportedFormats(value)) {
+        return value as Html5QrcodeSupportedFormats;
+    }
+    if (typeof value === "string"
+        && Object.prototype.hasOwnProperty.call(
+            Html5QrcodeSupportedFormats, value)) {
+        const format = (Html5QrcodeSupportedFormats as any)[value];
+        if (isValidHtml5QrcodeSupportedFormats(format)) {
+            return format as Html5QrcodeSupportedFormats;
+        }
+    }
+    return undefined;
 }
 
 /**

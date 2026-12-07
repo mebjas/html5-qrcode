@@ -44,7 +44,9 @@ export class Html5QrcodeShim implements RobustQrcodeDecoderAsync {
 
         // Use BarcodeDetector library if enabled by config and is supported.
         if (useBarCodeDetectorIfSupported
-                && BarcodeDetectorDelegate.isSupported()) {
+                && BarcodeDetectorDelegate.isSupported()
+                && Html5QrcodeShim.canUseBarcodeDetector(
+                    requestedFormats, logger)) {
             this.primaryDecoder = new BarcodeDetectorDelegate(
                 requestedFormats, verbose, logger);
             // If 'BarcodeDetector' is supported, the library will alternate
@@ -56,6 +58,23 @@ export class Html5QrcodeShim implements RobustQrcodeDecoderAsync {
             this.primaryDecoder = new ZXingHtml5QrcodeDecoder(
                 requestedFormats, verbose, logger);
         }
+    }
+
+    /**
+     * Returns false (and logs a warning) if none of the requested formats are
+     * supported by {@class BarcodeDetectorDelegate}, since
+     * {@class BarcodeDetector} throws if constructed with an empty list of
+     * formats.
+     */
+    private static canUseBarcodeDetector(
+        requestedFormats: Array<Html5QrcodeSupportedFormats>,
+        logger: Logger): boolean {
+        if (BarcodeDetectorDelegate.isAnyFormatSupported(requestedFormats)) {
+            return true;
+        }
+        logger.warn("None of the requested formats are supported by "
+            + "BarcodeDetector, using zxing-js instead.");
+        return false;
     }
 
     async decodeAsync(canvas: HTMLCanvasElement): Promise<QrcodeResult> {
