@@ -684,7 +684,8 @@ export class Html5Qrcode {
         return new Promise((resolve, reject) => {
             this.possiblyCloseLastScanImageFile();
             this.clearElement();
-            this.lastScanImageFile = URL.createObjectURL(imageFile);
+            const imageObjectUrl = URL.createObjectURL(imageFile);
+            this.lastScanImageFile = imageObjectUrl;
 
             const inputImage = new Image;
             inputImage.onload = () => {
@@ -771,15 +772,42 @@ export class Html5Qrcode {
                 }
             };
 
-            inputImage.onerror = () => {
+            const rejectWithImageLoadError = () => {
                 reject(
                     "Error loading image file. The file may be corrupted or in"
                     + " an unsupported format.");
             };
+            let hasRetriedWithDataUrl = false;
+            inputImage.onerror = () => {
+                // Loading from a blob: URL fails if the page's Content
+                // Security Policy doesn't allow blob: in img-src (#456).
+                // Retry once with a data: URL before giving up.
+                if (hasRetriedWithDataUrl
+                    || typeof FileReader === "undefined") {
+                    rejectWithImageLoadError();
+                    return;
+                }
+                hasRetriedWithDataUrl = true;
+                try {
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                        if (typeof reader.result === "string") {
+                            inputImage.src = reader.result;
+                        } else {
+                            rejectWithImageLoadError();
+                        }
+                    };
+                    reader.onerror = rejectWithImageLoadError;
+                    reader.onabort = rejectWithImageLoadError;
+                    reader.readAsDataURL(imageFile);
+                } catch (_) {
+                    rejectWithImageLoadError();
+                }
+            };
             inputImage.onabort = () => reject("Image loading was aborted.");
             inputImage.onstalled = () => reject("Image loading stalled.");
             inputImage.onsuspend = () => reject("Image loading was suspended.");
-            inputImage.src = URL.createObjectURL(imageFile);
+            inputImage.src = imageObjectUrl;
         });
     }
     //#endregion

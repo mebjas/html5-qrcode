@@ -118,3 +118,145 @@ describe("Issue #715 / #30 - Promise APIs reject instead of throwing", () => {
         expect(proxy.getState()).to.equal(Html5QrcodeScannerState.SCANNING);
     });
 });
+
+describe("Issue #456 - scanFileV2 data URL fallback for strict CSP", () => {
+    const elementId = "reader-456";
+    const blobUrl = "blob:mock-url-456";
+    const dataUrl = "data:image/png;base64,bW9jaw==";
+    type GlobalWithMocks = {
+        Image: unknown;
+        FileReader?: unknown;
+    };
+    const globalRef = global as unknown as GlobalWithMocks;
+
+    let container: HTMLDivElement;
+    let origImage: unknown;
+    let hadFileReader: boolean;
+    let origFileReader: unknown;
+    let origCreateObjectURL: typeof URL.createObjectURL;
+    let origRevokeObjectURL: typeof URL.revokeObjectURL;
+    let createdUrls: Array<string>;
+    let srcAssignments: Array<string>;
+    let readAsDataUrlCalls: number;
+
+    /** Image mock: fails loads for the given srcs, aborts if requested. */
+    function installMockImage(
+        failingSrcs: Array<string>, abort: boolean = false) {
+        class MockImage {
+            public onload: (() => void) | null = null;
+            public onerror: ((ev: Event) => void) | null = null;
+            public onabort: ((ev: Event) => void) | null = null;
+            public onstalled: ((ev: Event) => void) | null = null;
+            public onsuspend: ((ev: Event) => void) | null = null;
+            set src(value: string) {
+                srcAssignments.push(value);
+                setTimeout(() => {
+                    if (abort) {
+                        this.onabort!(new Event("abort"));
+                    } else if (failingSrcs.indexOf(value) !== -1) {
+                        this.onerror!(new Event("error"));
+                    }
+                }, 0);
+            }
+        }
+        globalRef.Image = MockImage;
+    }
+
+    function installMockFileReader() {
+        class MockFileReader {
+            public result: string | null = null;
+            public onload: (() => void) | null = null;
+            public onerror: (() => void) | null = null;
+            public onabort: (() => void) | null = null;
+            readAsDataURL(_file: Blob) {
+                readAsDataUrlCalls++;
+                setTimeout(() => {
+                    this.result = dataUrl;
+                    this.onload!();
+                }, 0);
+            }
+        }
+        globalRef.FileReader = MockFileReader;
+    }
+
+    beforeEach(() => {
+        container = document.createElement("div");
+        container.id = elementId;
+        document.body.appendChild(container);
+        origImage = globalRef.Image;
+        hadFileReader = "FileReader" in globalRef;
+        origFileReader = globalRef.FileReader;
+        origCreateObjectURL = URL.createObjectURL;
+        origRevokeObjectURL = URL.revokeObjectURL;
+        createdUrls = [];
+        srcAssignments = [];
+        readAsDataUrlCalls = 0;
+        URL.createObjectURL = () => {
+            createdUrls.push(blobUrl);
+            return blobUrl;
+        };
+        URL.revokeObjectURL = () => {};
+    });
+
+    afterEach(() => {
+        globalRef.Image = origImage;
+        if (hadFileReader) {
+            globalRef.FileReader = origFileReader;
+        } else {
+            delete globalRef.FileReader;
+        }
+        URL.createObjectURL = origCreateObjectURL;
+        URL.revokeObjectURL = origRevokeObjectURL;
+        if (container.parentNode) {
+            container.parentNode.removeChild(container);
+        }
+    });
+
+    function makeFile(): File {
+        return new File(["mock"], "mock.png", { type: "image/png" });
+    }
+
+    it("uses the single tracked blob URL as the image source", async () => {
+        installMockImage([blobUrl]);
+        const scanner = new Html5Qrcode(elementId);
+        await expectRejection(() => scanner.scanFileV2(makeFile(), false));
+        expect(createdUrls).to.have.length(1);
+        expect(srcAssignments[0]).to.equal(blobUrl);
+        expect((scanner as unknown as { lastScanImageFile: string })
+            .lastScanImageFile).to.equal(blobUrl);
+    });
+
+    it("retries once with a data URL when the blob URL fails to load",
+        async () => {
+        installMockImage([blobUrl, dataUrl]);
+        installMockFileReader();
+        const scanner = new Html5Qrcode(elementId);
+        const error = await expectRejection(
+            () => scanner.scanFileV2(makeFile(), false));
+        expect(readAsDataUrlCalls).to.equal(1);
+        expect(srcAssignments).to.deep.equal([blobUrl, dataUrl]);
+        expect(error).to.be.a("string");
+        expect(String(error)).to.include("Error loading image file");
+    });
+
+    it("rejects with a string when FileReader is unavailable", async () => {
+        installMockImage([blobUrl]);
+        delete globalRef.FileReader;
+        const scanner = new Html5Qrcode(elementId);
+        const error = await expectRejection(
+            () => scanner.scanFileV2(makeFile(), false));
+        expect(srcAssignments).to.deep.equal([blobUrl]);
+        expect(String(error)).to.include("Error loading image file");
+    });
+
+    it("does not retry when image loading is aborted", async () => {
+        installMockImage([], /* abort= */ true);
+        installMockFileReader();
+        const scanner = new Html5Qrcode(elementId);
+        const error = await expectRejection(
+            () => scanner.scanFileV2(makeFile(), false));
+        expect(readAsDataUrlCalls).to.equal(0);
+        expect(srcAssignments).to.deep.equal([blobUrl]);
+        expect(error).to.equal("Image loading was aborted.");
+    });
+});
