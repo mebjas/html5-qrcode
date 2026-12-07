@@ -218,7 +218,9 @@ export interface QrcodeResult {
      *
      * This is `undefined` when the code was decoded by the native
      * {@class BarcodeDetector} or when raw bytes are not available for the
-     * format.
+     * format. BarcodeDetector is used by default where the browser supports
+     * it; set `experimentalFeatures.useBarCodeDetectorIfSupported` to `false`
+     * if you always need raw bytes.
      */
     rawBytes?: Uint8Array | undefined;
 }

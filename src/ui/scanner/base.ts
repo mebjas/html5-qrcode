@@ -13,7 +13,7 @@
  * end to end scanner using css.
  *
  * <p>Exported from the package root, for example:
- * {@code document.getElementById(PublicUiElementIdAndClasses.CAMERA_START_BUTTON_ID)}.
+ * `document.getElementById(PublicUiElementIdAndClasses.CAMERA_START_BUTTON_ID)`.
  */
 export class PublicUiElementIdAndClasses {
     //#region Public list of element IDs for major UI elements.
@@ -43,7 +43,7 @@ export class PublicUiElementIdAndClasses {
     static ZOOM_SLIDER_ID = "html5-qrcode-input-range-zoom";
 
     /**
-     * Id of the anchor {@code <a>} element used for swapping between file scan
+     * Id of the anchor `<a>` element used for swapping between file scan
      * and camera scan.
      */
     static SCAN_TYPE_CHANGE_ANCHOR_ID = "html5-qrcode-anchor-scan-type-change";
@@ -64,7 +64,7 @@ export class PublicUiElementIdAndClasses {
      *
      * <p>Note: If multiple scanners are rendered on the same page, scope css
      * selectors with the parent element, for example
-     * {@code #reader-1 #html5-qrcode-scanner-paused}.
+     * `#reader-1 #html5-qrcode-scanner-paused`.
      */
     static SCANNER_PAUSED_UI_ID = "html5-qrcode-scanner-paused";
 
@@ -86,7 +86,7 @@ export class PublicUiElementIdAndClasses {
  */
 export class BaseUiElementFactory {
     /**
-     * Creates {@link HTMLElement} of given {@param elementType}, with the
+     * Creates {@link HTMLElement} of given `elementType`, with the
      * given id and {@link PublicUiElementIdAndClasses.ALL_ELEMENT_CLASS}.
      * 
      * @param elementType Type of element to create, example "button".
