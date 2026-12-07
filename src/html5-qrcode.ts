@@ -867,6 +867,20 @@ export class Html5Qrcode {
      * Important:
      *  1. Must be called only if the camera based scanning is in progress.
      *
+     * The returned `deviceId` is the id of the camera that was actually
+     * opened. This is useful when scanning was started with a constraint like
+     * `{ facingMode: "environment" }` and you want to know which camera the
+     * browser picked, for example to persist it or to preselect it in your
+     * own camera picker. The id matches {@link CameraDevice#id} values
+     * returned by {@link Html5Qrcode#getCameras()}.
+     *
+     * @example
+     * ```ts
+     * await html5QrCode.start(
+     *     { facingMode: "environment" }, config, onScanSuccess);
+     * const cameraId = html5QrCode.getRunningTrackSettings().deviceId;
+     * ```
+     *
      * @returns settings of the running media track.
      *
      * @throws error if the scanning is not in running state.

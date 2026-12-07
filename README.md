@@ -342,6 +342,20 @@ const html5QrcodeScanner = new Html5QrcodeScanner(
 html5QrcodeScanner.render(onScanSuccess);
 ```
 
+### Getting the id of the running camera
+
+When scanning is started with a constraint like `{ facingMode: "environment" }`
+the browser picks the camera. Once `start()` resolves, read the id of the
+camera that was actually opened from `getRunningTrackSettings()`:
+
+```js
+await html5QrCode.start(
+  { facingMode: "environment" }, config, qrCodeSuccessCallback);
+const cameraId = html5QrCode.getRunningTrackSettings().deviceId;
+```
+
+The id matches the `id` of the cameras returned by `Html5Qrcode.getCameras()`.
+
 ## Experimental features
 The library now supports some experimental features which are supported in the
 library but not recommended for production usage either due to limited testing

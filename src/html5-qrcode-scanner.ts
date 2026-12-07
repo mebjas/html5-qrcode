@@ -404,6 +404,15 @@ export class Html5QrcodeScanner {
      *   returns {@link Html5QrcodeScannerState#SCANNING} or 
      *   {@link Html5QrcodeScannerState#PAUSED}.
      *
+     * The returned `deviceId` is the id of the camera that is currently
+     * streaming, which matches {@link CameraDevice#id} values returned by
+     * {@link Html5Qrcode#getCameras()}.
+     *
+     * @example
+     * ```ts
+     * const cameraId = html5QrcodeScanner.getRunningTrackSettings().deviceId;
+     * ```
+     *
      * @returns the supported settings of the running video track.
      * @throws error if the scanning is not in running state.
      */
