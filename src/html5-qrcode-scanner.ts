@@ -1073,6 +1073,9 @@ export class Html5QrcodeScanner {
         }
 
         this.cameraScanImage = new Image;
+        this.cameraScanImage.id = PublicUiElementIdAndClasses.CAMERA_SCAN_IMAGE_ID;
+        this.cameraScanImage.classList.add(
+            PublicUiElementIdAndClasses.ALL_ELEMENT_CLASS);
         this.cameraScanImage.onload = (_) => {
             qrCodeScanRegion.innerHTML = "<br>";
             qrCodeScanRegion.appendChild($this.cameraScanImage!);
@@ -1095,6 +1098,9 @@ export class Html5QrcodeScanner {
         }
 
         this.fileScanImage = new Image;
+        this.fileScanImage.id = PublicUiElementIdAndClasses.FILE_SCAN_IMAGE_ID;
+        this.fileScanImage.classList.add(
+            PublicUiElementIdAndClasses.ALL_ELEMENT_CLASS);
         this.fileScanImage.onload = (_) => {
             qrCodeScanRegion.innerHTML = "<br>";
             qrCodeScanRegion.appendChild($this.fileScanImage!);

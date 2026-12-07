@@ -48,6 +48,26 @@ export class PublicUiElementIdAndClasses {
      */
     static SCAN_TYPE_CHANGE_ANCHOR_ID = "html5-qrcode-anchor-scan-type-change";
 
+    /**
+     * Id of the placeholder image shown in the scan region before the camera
+     * scan starts.
+     */
+    static CAMERA_SCAN_IMAGE_ID = "html5-qrcode-img-camera-scan";
+
+    /**
+     * Id of the placeholder image shown in the scan region in file scan mode.
+     */
+    static FILE_SCAN_IMAGE_ID = "html5-qrcode-img-file-scan";
+
+    /**
+     * Id of the "Scanner paused" overlay shown when the scanner is paused.
+     *
+     * <p>Note: If multiple scanners are rendered on the same page, scope css
+     * selectors with the parent element, for example
+     * {@code #reader-1 #html5-qrcode-scanner-paused}.
+     */
+    static SCANNER_PAUSED_UI_ID = "html5-qrcode-scanner-paused";
+
     //#endregion
 
     //#region List of classes for specific use-cases.
