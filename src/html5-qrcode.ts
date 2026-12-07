@@ -358,9 +358,10 @@ export class Html5Qrcode {
      * 
      * @returns Promise for starting the scan. The Promise can fail if the user
      * doesn't grant permission or some API is not supported by the browser.
-     * Invalid arguments or calling this method in an invalid state (for
-     * example while a scan is already ongoing) also result in a rejected
-     * Promise; this method never throws synchronously.
+     *
+     * @throws error synchronously for invalid arguments, if the element is not
+     *  found, or if called in an invalid state (for example while a scan is
+     *  already ongoing).
      */
     public start(
         cameraIdOrConfig: string | MediaTrackConstraints,
@@ -371,13 +372,12 @@ export class Html5Qrcode {
 
         // Code will be consumed as javascript.
         if (!cameraIdOrConfig) {
-            return Promise.reject("cameraIdOrConfig is required");
+            throw "cameraIdOrConfig is required";
         }
 
         if (!qrCodeSuccessCallback
             || typeof qrCodeSuccessCallback != "function") {
-            return Promise.reject(
-                "qrCodeSuccessCallback is required and should be a function.");
+            throw "qrCodeSuccessCallback is required and should be a function.";
         }
 
         let qrCodeErrorCallbackInternal: QrcodeErrorCallback;
@@ -388,29 +388,23 @@ export class Html5Qrcode {
                 = this.verbose ? this.logger.log : () => {};
         }
 
-        let internalConfig: InternalHtml5QrcodeConfig;
-        let element: HTMLElement;
-        let toScanningStateChangeTransaction: StateManagerTransaction;
-        // Surface synchronous precondition and state errors as a rejected
-        // Promise rather than a synchronous throw (#715).
-        try {
-            internalConfig = InternalHtml5QrcodeConfig.create(
-                configuration, this.logger);
-            this.clearElement();
+        // Note: precondition and state errors below are thrown synchronously
+        // (not returned as a rejected Promise) to stay backwards compatible.
+        // See https://github.com/mebjas/html5-qrcode/issues/715.
+        const internalConfig = InternalHtml5QrcodeConfig.create(
+            configuration, this.logger);
+        this.clearElement();
 
-            element = document.getElementById(this.elementId)!;
-            if (!element) {
-                throw `HTML Element with id=${this.elementId} not found`;
-            }
-
-            // Start the transition before mutating any instance state, so
-            // that a rejected transition leaves the instance untouched.
-            toScanningStateChangeTransaction
-                = this.stateManagerProxy.startTransition(
-                    Html5QrcodeScannerState.SCANNING);
-        } catch (error) {
-            return Promise.reject(error);
+        const element = document.getElementById(this.elementId);
+        if (!element) {
+            throw `HTML Element with id=${this.elementId} not found`;
         }
+
+        // Start the transition before mutating any instance state, so that a
+        // failed transition leaves shouldScan and element untouched.
+        const toScanningStateChangeTransaction: StateManagerTransaction
+            = this.stateManagerProxy.startTransition(
+                Html5QrcodeScannerState.SCANNING);
 
         // Check if videoConstraints is passed and valid
         let videoConstraintsAvailableAndValid = false;
@@ -574,23 +568,19 @@ export class Html5Qrcode {
     /**
      * Stops streaming QR Code video and scanning.
      *
-     * @returns Promise for safely closing the video stream. The Promise is
-     * rejected (rather than throwing synchronously) if the scanner is not
-     * running or paused, or is in the middle of another state transition.
+     * @returns Promise for safely closing the video stream.
+     *
+     * @throws error synchronously if the scanner is not running or paused, or
+     *  is in the middle of another state transition.
      */
     public stop(): Promise<void> {
         if (!this.stateManagerProxy.isScanning()) {
-            return Promise.reject(
-                "Cannot stop, scanner is not running or paused.");
+            throw "Cannot stop, scanner is not running or paused.";
         }
 
-        let toStoppedStateTransaction: StateManagerTransaction;
-        try {
-            toStoppedStateTransaction = this.stateManagerProxy.startTransition(
+        const toStoppedStateTransaction: StateManagerTransaction
+            = this.stateManagerProxy.startTransition(
                 Html5QrcodeScannerState.NOT_STARTED);
-        } catch (error) {
-            return Promise.reject(error);
-        }
 
         this.shouldScan = false;
         if (this.foreverScanTimeout) {
@@ -651,8 +641,9 @@ export class Html5Qrcode {
      *   1. QR Code decode failed because enough patterns not found in image.
      *   2. Input file was not image or unable to load the image or other image
      *      load errors.
-     *   3. Invalid argument or an ongoing camera scan. These are also reported
-     *      as a rejected Promise; this method never throws synchronously.
+     *
+     * @throws error synchronously if `imageFile` is not a `File` or a camera
+     *  scan is ongoing.
      */
     public scanFile(
         imageFile: File, /* default=true */ showImage?: boolean): Promise<string> {
@@ -671,9 +662,10 @@ export class Html5Qrcode {
      * element.
      *
      * @returns Promise which resolves with result of type
-     * {@link Html5QrcodeResult}. The Promise is rejected (rather than
-     * throwing synchronously) if `imageFile` is not a `File` or a camera scan
-     * is ongoing.
+     * {@link Html5QrcodeResult}.
+     *
+     * @throws error synchronously if `imageFile` is not a `File` or a camera
+     *  scan is ongoing.
      * 
      * @beta This is a WIP method, it's available as a public method but not
      * documented.
@@ -682,9 +674,8 @@ export class Html5Qrcode {
     public scanFileV2(imageFile: File, /* default=true */ showImage?: boolean)
         : Promise<Html5QrcodeResult> {
         if (!imageFile || !(imageFile instanceof File)) {
-            return Promise.reject(
-                "imageFile argument is mandatory and should be instance "
-                + "of File. Use 'event.target.files[0]'.");
+            throw "imageFile argument is mandatory and should be instance "
+                + "of File. Use 'event.target.files[0]'.";
         }
 
         if (isNullOrUndefined(showImage)) {
@@ -692,8 +683,7 @@ export class Html5Qrcode {
         }
 
         if (!this.stateManagerProxy.canScanFile()) {
-            return Promise.reject(
-                "Cannot start file scan - ongoing camera scan");
+            throw "Cannot start file scan - ongoing camera scan";
         }
 
         return new Promise((resolve, reject) => {

@@ -31,7 +31,25 @@ function getStateManagerProxy(scanner: Html5Qrcode): StateManagerProxyLike {
         .stateManagerProxy;
 }
 
-describe("Issue #715 / #30 - Promise APIs reject instead of throwing", () => {
+/**
+ * Invokes {@code fn} asserting it throws synchronously, and returns the thrown
+ * value.
+ */
+function expectSyncThrow(fn: () => unknown): unknown {
+    try {
+        fn();
+    } catch (error) {
+        return error;
+    }
+    throw new Error("Expected a synchronous throw.");
+}
+
+// The Promise APIs keep throwing synchronously for invalid arguments and
+// invalid state, as in previous releases. Turning these into rejected Promises
+// (#715, #30) would break callers that use a synchronous try/catch, so it is
+// deferred to a major release. These tests guard against changing it by
+// accident.
+describe("Issue #715 / #30 - Promise APIs keep throwing synchronously", () => {
     const elementId = "reader-715";
     let container: HTMLDivElement;
 
@@ -47,43 +65,42 @@ describe("Issue #715 / #30 - Promise APIs reject instead of throwing", () => {
         }
     });
 
-    it("stop() on a never-started instance rejects", async () => {
+    it("stop() on a never-started instance throws", () => {
         const scanner = new Html5Qrcode(elementId);
-        const error = await expectRejection(() => scanner.stop());
+        const error = expectSyncThrow(() => scanner.stop());
         expect(error).to.equal(
             "Cannot stop, scanner is not running or paused.");
         expect(scanner.getState()).to.equal(
             Html5QrcodeScannerState.NOT_STARTED);
     });
 
-    it("scanFileV2() with a non-File argument rejects", async () => {
+    it("scanFileV2() with a non-File argument throws", () => {
         const scanner = new Html5Qrcode(elementId);
         const notAFile = "not-a-file" as unknown as File;
-        const error = await expectRejection(
-            () => scanner.scanFileV2(notAFile));
+        const error = expectSyncThrow(() => scanner.scanFileV2(notAFile));
         expect(error).to.be.a("string");
         expect(String(error)).to.include("imageFile argument is mandatory");
     });
 
-    it("scanFile() with a non-File argument rejects", async () => {
+    it("scanFile() with a non-File argument throws", () => {
         const scanner = new Html5Qrcode(elementId);
         const notAFile = {} as unknown as File;
-        const error = await expectRejection(() => scanner.scanFile(notAFile));
+        const error = expectSyncThrow(() => scanner.scanFile(notAFile));
         expect(String(error)).to.include("imageFile argument is mandatory");
     });
 
-    it("scanFileV2() during an ongoing camera scan rejects", async () => {
+    it("scanFileV2() during an ongoing camera scan throws", () => {
         const scanner = new Html5Qrcode(elementId);
         getStateManagerProxy(scanner).directTransition(
             Html5QrcodeScannerState.SCANNING);
         const file = new File(["x"], "x.png", { type: "image/png" });
-        const error = await expectRejection(() => scanner.scanFileV2(file));
+        const error = expectSyncThrow(() => scanner.scanFileV2(file));
         expect(error).to.equal("Cannot start file scan - ongoing camera scan");
     });
 
-    it("start() with a missing success callback rejects", async () => {
+    it("start() with a missing success callback throws", () => {
         const scanner = new Html5Qrcode(elementId);
-        const error = await expectRejection(() => scanner.start(
+        const error = expectSyncThrow(() => scanner.start(
             { facingMode: "environment" },
             { fps: 10 },
             undefined,
@@ -94,22 +111,31 @@ describe("Issue #715 / #30 - Promise APIs reject instead of throwing", () => {
             Html5QrcodeScannerState.NOT_STARTED);
     });
 
-    it("start() with a missing camera id or config rejects", async () => {
+    it("start() with a missing camera id or config throws", () => {
         const scanner = new Html5Qrcode(elementId);
-        const error = await expectRejection(() => scanner.start(
+        const error = expectSyncThrow(() => scanner.start(
             "" , { fps: 10 }, () => {}, undefined));
         expect(error).to.equal("cameraIdOrConfig is required");
     });
 
-    it("start() while already scanning rejects without mutating state",
-        async () => {
+    it("start() with a missing element throws a descriptive error", () => {
+        const scanner = new Html5Qrcode(elementId);
+        container.parentNode!.removeChild(container);
+        const error = expectSyncThrow(() => scanner.start(
+            { facingMode: "environment" }, { fps: 10 }, () => {}, undefined));
+        expect(error).to.equal(`HTML Element with id=${elementId} not found`);
+        expect(scanner.getState()).to.equal(
+            Html5QrcodeScannerState.NOT_STARTED);
+    });
+
+    it("start() while already scanning throws without mutating state", () => {
         const scanner = new Html5Qrcode(elementId);
         const proxy = getStateManagerProxy(scanner);
         proxy.directTransition(Html5QrcodeScannerState.SCANNING);
         const internal = scanner as unknown as {
             shouldScan: boolean; element: HTMLElement | null };
         internal.shouldScan = false;
-        const error = await expectRejection(() => scanner.start(
+        const error = expectSyncThrow(() => scanner.start(
             { facingMode: "environment" },
             { fps: 10 },
             () => {},

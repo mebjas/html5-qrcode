@@ -1,10 +1,10 @@
 ### Version 2.3.10
 
 **Behavior changes**
--   `Html5Qrcode.start()`, `stop()`, `scanFile()` and `scanFileV2()` now return a rejected `Promise` instead of throwing synchronously for invalid arguments or invalid scanner state, so `.catch()` handlers receive these errors. The error strings are unchanged. Code that relied on a synchronous `try/catch` around these calls should handle the rejection instead - [Issue#715](https://github.com/mebjas/html5-qrcode/issues/715), [Issue#30](https://github.com/mebjas/html5-qrcode/issues/30).
 -   `formatsToSupport` now accepts format names (e.g. `"QR_CODE"`) in addition to `Html5QrcodeSupportedFormats` values, and they are normalized to the enum values - [Issue#824](https://github.com/mebjas/html5-qrcode/issues/824).
 
 **Bug fixes**
+-   `Html5Qrcode.start()` throws a descriptive `HTML Element with id=... not found` error instead of a `TypeError` when the container element is missing. Like the other argument and state errors of `start()`, `stop()`, `scanFile()` and `scanFileV2()`, it is still thrown synchronously.
 -   Fix `new BarcodeDetector()` failing with an empty format list when `formatsToSupport` was given as strings or only contained formats not supported by the native detector; ZXing is used as fallback - [Issue#824](https://github.com/mebjas/html5-qrcode/issues/824).
 -   Fix native ES module usage of `dist/esm` (CDNs, import maps): relative imports now carry explicit `.js` extensions - [Issue#840](https://github.com/mebjas/html5-qrcode/issues/840).
 -   Fix `Cannot read properties of undefined (reading 'QR_CODE')` when the ES module build is loaded natively in the browser by resolving the vendored ZXing build from the global scope - [Issue#584](https://github.com/mebjas/html5-qrcode/issues/584).
