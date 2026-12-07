@@ -40,6 +40,7 @@ import {
     RenderingCallbacks
 } from "./camera/core";
 import { CameraRetriever } from "./camera/retriever";
+import { CameraEnvironment } from "./camera/environment";
 import { ExperimentalFeaturesConfig } from "./experimental-features";
 import {
     StateManagerProxy,
@@ -430,6 +431,13 @@ export class Html5Qrcode {
 
         const $this = this;
         return new Promise((resolve, reject) => {
+            if (CameraEnvironment.isCameraBlockedByPermissionsPolicy()) {
+                toScanningStateChangeTransaction.cancel();
+                reject(
+                    Html5QrcodeStrings.cameraBlockedByPermissionsPolicyError());
+                return;
+            }
+
             const videoConstraints = areVideoConstraintsEnabled
                     ? internalConfig.videoConstraints
                     : $this.createVideoConstraints(cameraIdOrConfig);
@@ -478,7 +486,11 @@ export class Html5Qrcode {
                 });
             }).catch((_) => {
                 toScanningStateChangeTransaction.cancel();
-                reject(Html5QrcodeStrings.cameraStreamingNotSupported());
+                // Browsers hide navigator.mediaDevices on insecure origins,
+                // report that instead of a generic "not supported" (#120).
+                reject(CameraEnvironment.isKnownInsecureContext()
+                    ? Html5QrcodeStrings.insecureContextCameraQueryError()
+                    : Html5QrcodeStrings.cameraStreamingNotSupported());
             });
         });
     }

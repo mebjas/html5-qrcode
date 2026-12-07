@@ -42,6 +42,12 @@ export class Html5QrcodeStrings {
         + "or localhost.";
     }
 
+    public static cameraBlockedByPermissionsPolicyError(): string {
+        return "Camera access is blocked by the page's Permissions-Policy "
+        + "(camera). Allow it via the Permissions-Policy header or the "
+        + "iframe allow=\"camera\" attribute.";
+    }
+
     public static scannerPaused(): string {
         return "Scanner paused";
     }

@@ -7,12 +7,18 @@
 
 import { CameraDevice } from "./core";
 import { Html5QrcodeStrings } from "../strings";
+import { CameraEnvironment } from "./environment";
 
 /** Class for retrieving cameras on the device. */
 export class CameraRetriever {
 
     /** Returns list of {@link CameraDevice} supported by the device. */
     public static retrieve(): Promise<Array<CameraDevice>> {
+        if (CameraEnvironment.isCameraBlockedByPermissionsPolicy()) {
+            return Promise.reject(
+                Html5QrcodeStrings.cameraBlockedByPermissionsPolicyError());
+        }
+
         if (navigator.mediaDevices) {
             return CameraRetriever.getCamerasFromMediaDevices();
         }
@@ -29,7 +35,8 @@ export class CameraRetriever {
     private static rejectWithError(): Promise<Array<CameraDevice>> {
         // This can potentially happen if the page is loaded without SSL.
         let errorMessage = Html5QrcodeStrings.unableToQuerySupportedDevices();
-        if (!CameraRetriever.isHttpsOrLocalhost()) {
+        if (!CameraRetriever.isHttpsOrLocalhost()
+            || CameraEnvironment.isKnownInsecureContext()) {
             errorMessage = Html5QrcodeStrings.insecureContextCameraQueryError();
         }
         return Promise.reject(errorMessage);

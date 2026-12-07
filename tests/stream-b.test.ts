@@ -1,6 +1,8 @@
 import { expect } from "chai";
 import { Html5Qrcode } from "../src/html5-qrcode";
 import { Html5QrcodeScannerState } from "../src/state-manager";
+import { Html5QrcodeStrings } from "../src/strings";
+import { CameraEnvironment } from "../src/camera/environment";
 
 /**
  * Invokes {@code fn} asserting it doesn't throw synchronously, and returns
@@ -258,5 +260,128 @@ describe("Issue #456 - scanFileV2 data URL fallback for strict CSP", () => {
         expect(readAsDataUrlCalls).to.equal(0);
         expect(srcAssignments).to.deep.equal([blobUrl]);
         expect(error).to.equal("Image loading was aborted.");
+    });
+});
+
+describe("Issue #120 - insecure context / Permissions-Policy errors", () => {
+    const elementId = "reader-120";
+    let container: HTMLDivElement;
+    // Properties stubbed during a test, restored in afterEach().
+    let restoreFns: Array<() => void>;
+
+    /** Defines {@code value} as {@code target[key]}, restored afterwards. */
+    function stubProperty(target: object, key: string, value: unknown) {
+        const original = Object.getOwnPropertyDescriptor(target, key);
+        Object.defineProperty(target, key, {
+            value: value, configurable: true, writable: true });
+        restoreFns.push(() => {
+            if (original) {
+                Object.defineProperty(target, key, original);
+            } else {
+                delete (target as Record<string, unknown>)[key];
+            }
+        });
+    }
+
+    function stubCameraPolicy(
+        key: "featurePolicy" | "permissionsPolicy",
+        allowsFeature: (feature: string) => boolean) {
+        stubProperty(document, key, { allowsFeature: allowsFeature });
+    }
+
+    function startScanner(scanner: Html5Qrcode): Promise<null> {
+        return scanner.start(
+            { facingMode: "environment" }, { fps: 10 }, () => {}, undefined);
+    }
+
+    beforeEach(() => {
+        restoreFns = [];
+        container = document.createElement("div");
+        container.id = elementId;
+        document.body.appendChild(container);
+    });
+
+    afterEach(() => {
+        while (restoreFns.length > 0) {
+            restoreFns.pop()!();
+        }
+        if (container.parentNode) {
+            container.parentNode.removeChild(container);
+        }
+    });
+
+    it("start() rejects with the insecure context error on http", async () => {
+        stubProperty(window, "isSecureContext", false);
+        const scanner = new Html5Qrcode(elementId);
+        const error = await expectRejection(() => startScanner(scanner));
+        expect(error).to.equal(
+            Html5QrcodeStrings.insecureContextCameraQueryError());
+        expect(scanner.getState()).to.equal(
+            Html5QrcodeScannerState.NOT_STARTED);
+    });
+
+    it("start() keeps the generic error when the context is secure",
+        async () => {
+        stubProperty(window, "isSecureContext", true);
+        const scanner = new Html5Qrcode(elementId);
+        const error = await expectRejection(() => startScanner(scanner));
+        expect(error).to.equal(
+            Html5QrcodeStrings.cameraStreamingNotSupported());
+    });
+
+    it("start() keeps the generic error when isSecureContext is unknown",
+        async () => {
+        expect(CameraEnvironment.isKnownInsecureContext()).to.equal(false);
+        const scanner = new Html5Qrcode(elementId);
+        const error = await expectRejection(() => startScanner(scanner));
+        expect(error).to.equal(
+            Html5QrcodeStrings.cameraStreamingNotSupported());
+    });
+
+    it("start() rejects when featurePolicy disallows camera", async () => {
+        const queried: Array<string> = [];
+        stubCameraPolicy("featurePolicy", (feature) => {
+            queried.push(feature);
+            return false;
+        });
+        const scanner = new Html5Qrcode(elementId);
+        const error = await expectRejection(() => startScanner(scanner));
+        expect(queried).to.deep.equal(["camera"]);
+        expect(error).to.equal(
+            Html5QrcodeStrings.cameraBlockedByPermissionsPolicyError());
+        expect(scanner.getState()).to.equal(
+            Html5QrcodeScannerState.NOT_STARTED);
+    });
+
+    it("start() rejects when permissionsPolicy disallows camera",
+        async () => {
+        stubCameraPolicy("permissionsPolicy", () => false);
+        const scanner = new Html5Qrcode(elementId);
+        const error = await expectRejection(() => startScanner(scanner));
+        expect(error).to.equal(
+            Html5QrcodeStrings.cameraBlockedByPermissionsPolicyError());
+    });
+
+    it("start() is unaffected when the policy allows camera", async () => {
+        stubCameraPolicy("featurePolicy", () => true);
+        const scanner = new Html5Qrcode(elementId);
+        const error = await expectRejection(() => startScanner(scanner));
+        expect(error).to.equal(
+            Html5QrcodeStrings.cameraStreamingNotSupported());
+    });
+
+    it("policy check ignores an allowsFeature that throws", () => {
+        stubCameraPolicy("featurePolicy", () => {
+            throw new Error("boom");
+        });
+        expect(CameraEnvironment.isCameraBlockedByPermissionsPolicy())
+            .to.equal(false);
+    });
+
+    it("getCameras() rejects when the policy disallows camera", async () => {
+        stubCameraPolicy("featurePolicy", () => false);
+        const error = await expectRejection(() => Html5Qrcode.getCameras());
+        expect(error).to.equal(
+            Html5QrcodeStrings.cameraBlockedByPermissionsPolicyError());
     });
 });
