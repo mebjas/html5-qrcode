@@ -336,12 +336,25 @@ describe("Issue #120 - insecure context / Permissions-Policy errors", () => {
         }
     });
 
-    it("start() rejects with the insecure context error on http", async () => {
+    /** Makes getUserMedia reject with a NotAllowedError, as browsers do. */
+    function stubGetUserMediaDenied(): Error {
+        const denied = new Error("Permission denied");
+        denied.name = "NotAllowedError";
+        stubProperty(navigator, "mediaDevices", {
+            getUserMedia: () => Promise.reject(denied),
+            enumerateDevices: () => Promise.resolve([])
+        });
+        return denied;
+    }
+
+    it("start() appends the insecure context reason on http", async () => {
         stubProperty(window, "isSecureContext", false);
         const scanner = new Html5Qrcode(elementId);
         const error = await expectRejection(() => startScanner(scanner));
+        // The 2.3.9 message stays as the prefix (backwards compatible).
         expect(error).to.equal(
-            Html5QrcodeStrings.insecureContextCameraQueryError());
+            Html5QrcodeStrings.cameraStreamingNotSupported() + " "
+                + Html5QrcodeStrings.insecureContextCameraQueryError());
         expect(scanner.getState()).to.equal(
             Html5QrcodeScannerState.NOT_STARTED);
     });
@@ -364,7 +377,9 @@ describe("Issue #120 - insecure context / Permissions-Policy errors", () => {
             Html5QrcodeStrings.cameraStreamingNotSupported());
     });
 
-    it("start() rejects when featurePolicy disallows camera", async () => {
+    it("start() appends a hint when featurePolicy disallows camera",
+        async () => {
+        const denied = stubGetUserMediaDenied();
         const queried: Array<string> = [];
         stubCameraPolicy("featurePolicy", (feature) => {
             queried.push(feature);
@@ -373,27 +388,33 @@ describe("Issue #120 - insecure context / Permissions-Policy errors", () => {
         const scanner = new Html5Qrcode(elementId);
         const error = await expectRejection(() => startScanner(scanner));
         expect(queried).to.deep.equal(["camera"]);
+        // The 2.3.9 message stays as the prefix (backwards compatible).
         expect(error).to.equal(
-            Html5QrcodeStrings.cameraBlockedByPermissionsPolicyError());
+            Html5QrcodeStrings.errorGettingUserMedia(denied) + " "
+                + Html5QrcodeStrings.cameraBlockedByPermissionsPolicyError());
         expect(scanner.getState()).to.equal(
             Html5QrcodeScannerState.NOT_STARTED);
     });
 
-    it("start() rejects when permissionsPolicy disallows camera",
+    it("start() appends a hint when permissionsPolicy disallows camera",
         async () => {
+        const denied = stubGetUserMediaDenied();
         stubCameraPolicy("permissionsPolicy", () => false);
         const scanner = new Html5Qrcode(elementId);
         const error = await expectRejection(() => startScanner(scanner));
         expect(error).to.equal(
-            Html5QrcodeStrings.cameraBlockedByPermissionsPolicyError());
+            Html5QrcodeStrings.errorGettingUserMedia(denied) + " "
+                + Html5QrcodeStrings.cameraBlockedByPermissionsPolicyError());
     });
 
-    it("start() is unaffected when the policy allows camera", async () => {
+    it("start() keeps the getUserMedia error when the policy allows camera",
+        async () => {
+        const denied = stubGetUserMediaDenied();
         stubCameraPolicy("featurePolicy", () => true);
         const scanner = new Html5Qrcode(elementId);
         const error = await expectRejection(() => startScanner(scanner));
         expect(error).to.equal(
-            Html5QrcodeStrings.cameraStreamingNotSupported());
+            Html5QrcodeStrings.errorGettingUserMedia(denied));
     });
 
     it("policy check ignores an allowsFeature that throws", () => {
@@ -404,10 +425,13 @@ describe("Issue #120 - insecure context / Permissions-Policy errors", () => {
             .to.equal(false);
     });
 
-    it("getCameras() rejects when the policy disallows camera", async () => {
+    it("getCameras() still rejects with the browser error when the policy "
+        + "disallows camera", async () => {
+        const denied = stubGetUserMediaDenied();
         stubCameraPolicy("featurePolicy", () => false);
         const error = await expectRejection(() => Html5Qrcode.getCameras());
-        expect(error).to.equal(
-            Html5QrcodeStrings.cameraBlockedByPermissionsPolicyError());
+        // Unchanged from 2.3.9: callers may check error.name.
+        expect(error).to.equal(denied);
+        expect((error as Error).name).to.equal("NotAllowedError");
     });
 });

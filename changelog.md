@@ -12,7 +12,7 @@
 -   Fix `ReferenceError: globalThis is not defined` in the vendored ZXing build on older browsers - [Issue#188](https://github.com/mebjas/html5-qrcode/issues/188), [Issue#210](https://github.com/mebjas/html5-qrcode/issues/210).
 -   Make `scanFile()` / `scanFileV2()` work under a Content Security Policy that does not allow `blob:` images by falling back to a `data:` URL, and stop leaking an unused object URL per scan - [Issue#456](https://github.com/mebjas/html5-qrcode/issues/456).
 -   Use `appendChild()` instead of `Element.append()` for compatibility with older browsers - [Issue#107](https://github.com/mebjas/html5-qrcode/issues/107).
--   Report a clear error when the camera is unavailable because the page is not a secure context, or because a Permissions-Policy (e.g. an iframe without `allow="camera"`) blocks it - [Issue#120](https://github.com/mebjas/html5-qrcode/issues/120).
+-   `Html5Qrcode.start()` errors now include the reason when the camera is unavailable because the page is not a secure context, or because a Permissions-Policy (e.g. an iframe without `allow="camera"`) blocks it. The hint is appended to the existing message, so checks on the original text keep working - [Issue#120](https://github.com/mebjas/html5-qrcode/issues/120).
 -   Webpack build now fails fast instead of producing a partial `html5-qrcode.min.js` - [Issue#865](https://github.com/mebjas/html5-qrcode/issues/865).
 
 **Features**

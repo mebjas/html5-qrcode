@@ -428,13 +428,6 @@ export class Html5Qrcode {
 
         const $this = this;
         return new Promise((resolve, reject) => {
-            if (CameraEnvironment.isCameraBlockedByPermissionsPolicy()) {
-                toScanningStateChangeTransaction.cancel();
-                reject(
-                    Html5QrcodeStrings.cameraBlockedByPermissionsPolicyError());
-                return;
-            }
-
             const videoConstraints = areVideoConstraintsEnabled
                     ? internalConfig.videoConstraints
                     : $this.createVideoConstraints(cameraIdOrConfig);
@@ -479,15 +472,31 @@ export class Html5Qrcode {
                         });
                 }).catch((error) => {
                     toScanningStateChangeTransaction.cancel();
-                    reject(Html5QrcodeStrings.errorGettingUserMedia(error));
+                    // If a Permissions-Policy blocks the camera (for example
+                    // an iframe without allow="camera"), append a hint. The
+                    // original message stays as the prefix so existing
+                    // checks on it keep working (#120).
+                    let errorMessage
+                        = Html5QrcodeStrings.errorGettingUserMedia(error);
+                    if (CameraEnvironment.isCameraBlockedByPermissionsPolicy()) {
+                        errorMessage += " "
+                            + Html5QrcodeStrings
+                                .cameraBlockedByPermissionsPolicyError();
+                    }
+                    reject(errorMessage);
                 });
             }).catch((_) => {
                 toScanningStateChangeTransaction.cancel();
-                // Browsers hide navigator.mediaDevices on insecure origins,
-                // report that instead of a generic "not supported" (#120).
-                reject(CameraEnvironment.isKnownInsecureContext()
-                    ? Html5QrcodeStrings.insecureContextCameraQueryError()
-                    : Html5QrcodeStrings.cameraStreamingNotSupported());
+                // Browsers hide navigator.mediaDevices on insecure origins.
+                // Append that reason to the generic message, which stays as
+                // the prefix so existing checks on it keep working (#120).
+                let errorMessage
+                    = Html5QrcodeStrings.cameraStreamingNotSupported();
+                if (CameraEnvironment.isKnownInsecureContext()) {
+                    errorMessage += " "
+                        + Html5QrcodeStrings.insecureContextCameraQueryError();
+                }
+                reject(errorMessage);
             });
         });
     }
