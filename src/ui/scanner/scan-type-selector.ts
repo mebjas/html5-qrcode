@@ -11,7 +11,7 @@
 import {
     Html5QrcodeScanType,
     Html5QrcodeConstants
-} from "../../core";
+} from "../../core.js";
 
 /** Util class to help with scan type selection in scanner class. */
 export class ScanTypeSelector {

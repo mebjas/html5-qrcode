@@ -27,28 +27,28 @@ import {
     isNullOrUndefined,
     QrDimensions,
     QrDimensionFunction
-} from "./core";
-import { Html5QrcodeStrings } from "./strings";
-import { VideoConstraintsUtil } from "./utils";
-import { Html5QrcodeShim } from "./code-decoder";
-import { CameraFactory } from "./camera/factories";
+} from "./core.js";
+import { Html5QrcodeStrings } from "./strings.js";
+import { VideoConstraintsUtil } from "./utils.js";
+import { Html5QrcodeShim } from "./code-decoder.js";
+import { CameraFactory } from "./camera/factories.js";
 import {
     CameraDevice,
     CameraCapabilities,
     CameraRenderingOptions,
     RenderedCamera,
     RenderingCallbacks
-} from "./camera/core";
-import { CameraRetriever } from "./camera/retriever";
-import { CameraEnvironment } from "./camera/environment";
-import { ExperimentalFeaturesConfig } from "./experimental-features";
+} from "./camera/core.js";
+import { CameraRetriever } from "./camera/retriever.js";
+import { CameraEnvironment } from "./camera/environment.js";
+import { ExperimentalFeaturesConfig } from "./experimental-features.js";
 import {
     StateManagerProxy,
     StateManagerFactory,
     StateManagerTransaction,
     Html5QrcodeScannerState
-} from "./state-manager";
-import { PublicUiElementIdAndClasses } from "./ui/scanner/base";
+} from "./state-manager.js";
+import { PublicUiElementIdAndClasses } from "./ui/scanner/base.js";
 
 class Constants extends Html5QrcodeConstants {
     //#region static constants

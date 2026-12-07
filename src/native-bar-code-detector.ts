@@ -18,7 +18,7 @@ import {
     Html5QrcodeSupportedFormats,
     QrcodeDecoderAsync,
     Logger
-} from "./core";
+} from "./core.js";
 
 declare const BarcodeDetector: any;
 

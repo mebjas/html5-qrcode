@@ -20,58 +20,58 @@ import {
     Logger,
     isNullOrUndefined,
     clip,
-} from "./core";
+} from "./core.js";
 
-import { CameraCapabilities } from "./camera/core";
+import { CameraCapabilities } from "./camera/core.js";
 
-import { CameraDevice } from "./camera/core";
+import { CameraDevice } from "./camera/core.js";
 
 import {
     Html5Qrcode,
     Html5QrcodeConfigs,
     Html5QrcodeCameraScanConfig,
     Html5QrcodeFullConfig,
-} from "./html5-qrcode";
+} from "./html5-qrcode.js";
 
 import {
     Html5QrcodeScannerStrings,
-} from "./strings";
+} from "./strings.js";
 
 import {
     ASSET_FILE_SCAN,
     ASSET_CAMERA_SCAN,
-} from "./image-assets";
+} from "./image-assets.js";
 
 import {
     PersistedDataManager
-} from "./storage";
+} from "./storage.js";
 
 import {
     LibraryInfoContainer
-} from "./ui";
+} from "./ui.js";
 
 import {
   CameraPermissions
-} from "./camera/permissions";
+} from "./camera/permissions.js";
 
-import { Html5QrcodeScannerState } from "./state-manager";
+import { Html5QrcodeScannerState } from "./state-manager.js";
 
-import { ScanTypeSelector } from "./ui/scanner/scan-type-selector";
+import { ScanTypeSelector } from "./ui/scanner/scan-type-selector.js";
 
-import { TorchButton } from "./ui/scanner/torch-button";
+import { TorchButton } from "./ui/scanner/torch-button.js";
 
 import {
     FileSelectionUi,
     OnFileSelected
-} from "./ui/scanner/file-selection-ui";
+} from "./ui/scanner/file-selection-ui.js";
 
 import {
     BaseUiElementFactory,
     PublicUiElementIdAndClasses
-} from "./ui/scanner/base";
+} from "./ui/scanner/base.js";
 
-import { CameraSelectionUi } from "./ui/scanner/camera-selection-ui";
-import { CameraZoomUi } from "./ui/scanner/camera-zoom-ui";
+import { CameraSelectionUi } from "./ui/scanner/camera-selection-ui.js";
+import { CameraZoomUi } from "./ui/scanner/camera-zoom-ui.js";
 
 /**
  * Different states of QR Code Scanner.

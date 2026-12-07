@@ -10,7 +10,7 @@
  * http://www.denso-wave.com/qrcode/faqpatent-e.html
  */
 
-import * as ZXing from "../third_party/zxing-js.umd";
+import * as ZXing from "../third_party/zxing-js.umd.js";
 
 import {
     QrcodeResult,
@@ -19,7 +19,7 @@ import {
     Html5QrcodeSupportedFormats,
     Logger,
     QrcodeDecoderAsync
-} from "./core";
+} from "./core.js";
 
 /**
  * ZXing based Code decoder.

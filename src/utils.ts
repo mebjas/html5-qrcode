@@ -8,7 +8,7 @@
  * http://www.denso-wave.com/qrcode/faqpatent-e.html
  */
 
-import { Logger } from "./core";
+import { Logger } from "./core.js";
 
 /**
  * Utils around {@interface MediaTrackConstraints} for video.

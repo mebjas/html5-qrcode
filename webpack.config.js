@@ -20,6 +20,11 @@ module.exports = {
     // file resolutions
     resolve: {
         extensions: [ ".ts", ".js" ],
+        // Source files import siblings with explicit ".js" extensions so that
+        // the native ESM output (dist/esm) resolves in browsers (#840).
+        extensionAlias: {
+            ".js": [ ".ts", ".js" ],
+        },
     },
     target: "web",
     module: {

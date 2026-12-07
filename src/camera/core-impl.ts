@@ -14,7 +14,7 @@ import {
     RenderedCamera,
     RenderingCallbacks,
     BooleanCameraCapability
-} from "./core";
+} from "./core.js";
 
 /** Interface for a range value. */
 interface RangeValue {

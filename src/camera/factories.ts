@@ -5,8 +5,8 @@
  * @author mebjas <minhazav@gmail.com>
  */
 
-import { Camera } from "./core";
-import { CameraImpl } from "./core-impl";
+import { Camera } from "./core.js";
+import { CameraImpl } from "./core-impl.js";
 
 /** Factory class for creating Camera. */
 export class CameraFactory {

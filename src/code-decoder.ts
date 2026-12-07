@@ -14,10 +14,10 @@ import {
     Logger,
     QrcodeDecoderAsync,
     RobustQrcodeDecoderAsync,
-} from "./core";
+} from "./core.js";
 
-import { ZXingHtml5QrcodeDecoder } from "./zxing-html5-qrcode-decoder";
-import { BarcodeDetectorDelegate } from "./native-bar-code-detector";
+import { ZXingHtml5QrcodeDecoder } from "./zxing-html5-qrcode-decoder.js";
+import { BarcodeDetectorDelegate } from "./native-bar-code-detector.js";
 
 /**
  * Shim layer for {@interface QrcodeDecoder}.

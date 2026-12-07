@@ -8,14 +8,14 @@
  * http://www.denso-wave.com/qrcode/faqpatent-e.html
  */
 
-import { CameraDevice } from "../../camera/core";
+import { CameraDevice } from "../../camera/core.js";
 import {
     BaseUiElementFactory,
     PublicUiElementIdAndClasses
-} from "./base";
+} from "./base.js";
 import {
     Html5QrcodeScannerStrings
-} from "../../strings";
+} from "../../strings.js";
 
 /** Matches camera labels which typically denote a back facing camera. */
 const BACK_CAMERA_LABEL_REGEX = /back|rear|environment/i;
