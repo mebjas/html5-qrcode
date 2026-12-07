@@ -1173,7 +1173,7 @@ export class Html5Qrcode {
         context.canvas.height = qrRegion.height;
 
         // Insert the canvas
-        this.element!.append(canvasElement);
+        this.element!.appendChild(canvasElement);
         if (shouldShadingBeApplied) {
             this.possiblyInsertShadingElement(
                 this.element!, viewfinderWidth, viewfinderHeight, qrDimensions);
@@ -1621,7 +1621,7 @@ export class Html5Qrcode {
                 /* isLeft= */ false);
             this.hasBorderShaders = true;
         }
-        element.append(shadingElement);
+        element.appendChild(shadingElement);
     }
 
     private insertShaderBorders(
