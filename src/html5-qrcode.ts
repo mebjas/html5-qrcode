@@ -21,7 +21,7 @@ import {
     Html5QrcodeErrorFactory,
     Html5QrcodeSupportedFormats,
     RobustQrcodeDecoderAsync,
-    isValidHtml5QrcodeSupportedFormats,
+    toHtml5QrcodeSupportedFormat,
     Html5QrcodeConstants,
     Html5QrcodeResult,
     isNullOrUndefined,
@@ -333,7 +333,9 @@ export class Html5Qrcode {
             this.getSupportedFormats(configOrVerbosityFlag),
             this.getUseBarCodeDetectorIfSupported(configObject),
             this.verbose,
-            this.logger);
+            this.logger,
+            !!experimentalFeatureConfig
+                && experimentalFeatureConfig.tryHarder === true);
 
         this.foreverScanTimeout;
         this.shouldScan = true;
@@ -920,8 +922,13 @@ export class Html5Qrcode {
 
         const supportedFormats: Array<Html5QrcodeSupportedFormats> = [];
         for (const format of configOrVerbosityFlag.formatsToSupport) {
-            if (isValidHtml5QrcodeSupportedFormats(format)) {
-                supportedFormats.push(format);
+            // Accepts the numeric enum values and, for JavaScript users, the
+            // enum names as strings (like "DATA_MATRIX").
+            const normalizedFormat = toHtml5QrcodeSupportedFormat(format);
+            if (normalizedFormat !== undefined) {
+                if (!supportedFormats.includes(normalizedFormat)) {
+                    supportedFormats.push(normalizedFormat);
+                }
             } else {
                 this.logger.warn(
                     `Invalid format: ${format} passed in config, ignoring.`);

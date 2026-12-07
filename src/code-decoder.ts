@@ -35,27 +35,56 @@ export class Html5QrcodeShim implements RobustQrcodeDecoderAsync {
     private executionResults: Array<number> = [];
     private wasPrimaryDecoderUsedInLastDecode = false;
 
+    /**
+     * @param requestedFormats formats to decode.
+     * @param useBarCodeDetectorIfSupported use {@class BarcodeDetector} if
+     *  supported by the browser.
+     * @param verbose verbosity flag.
+     * @param logger logger instance.
+     * @param tryHarder optional, if true enables the ZXing `TRY_HARDER` hint
+     *  for the zxing-js decoder. Defaults to false.
+     */
     public constructor(
         requestedFormats: Array<Html5QrcodeSupportedFormats>,
         useBarCodeDetectorIfSupported: boolean,
         verbose: boolean,
-        logger: Logger) {
+        logger: Logger,
+        tryHarder?: boolean | undefined) {
         this.verbose = verbose;
 
         // Use BarcodeDetector library if enabled by config and is supported.
         if (useBarCodeDetectorIfSupported
-                && BarcodeDetectorDelegate.isSupported()) {
+                && BarcodeDetectorDelegate.isSupported()
+                && Html5QrcodeShim.canUseBarcodeDetector(
+                    requestedFormats, logger)) {
             this.primaryDecoder = new BarcodeDetectorDelegate(
                 requestedFormats, verbose, logger);
             // If 'BarcodeDetector' is supported, the library will alternate
             // between 'BarcodeDetector' and 'zxing-js' to compensate for
             // quality gaps between the two.
             this.secondaryDecoder = new ZXingHtml5QrcodeDecoder(
-                requestedFormats, verbose, logger);
+                requestedFormats, verbose, logger, tryHarder);
         } else {
             this.primaryDecoder = new ZXingHtml5QrcodeDecoder(
-                requestedFormats, verbose, logger);
+                requestedFormats, verbose, logger, tryHarder);
         }
+    }
+
+    /**
+     * Returns false (and logs a warning) if none of the requested formats are
+     * supported by {@class BarcodeDetectorDelegate}, since
+     * {@class BarcodeDetector} throws if constructed with an empty list of
+     * formats.
+     */
+    private static canUseBarcodeDetector(
+        requestedFormats: Array<Html5QrcodeSupportedFormats>,
+        logger: Logger): boolean {
+        if (BarcodeDetectorDelegate.isAnyFormatSupported(requestedFormats)) {
+            return true;
+        }
+        logger.warn("None of the requested formats are supported by "
+            + "BarcodeDetector, using zxing-js instead.");
+        return false;
     }
 
     async decodeAsync(canvas: HTMLCanvasElement): Promise<QrcodeResult> {

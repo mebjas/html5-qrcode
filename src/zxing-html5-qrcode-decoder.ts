@@ -63,10 +63,19 @@ export class ZXingHtml5QrcodeDecoder implements QrcodeDecoderAsync {
     private verbose: boolean;
     private logger: Logger;
 
+    /**
+     * @param requestedFormats formats to decode.
+     * @param verbose verbosity flag.
+     * @param logger logger instance.
+     * @param tryHarder optional, if true sets the ZXing `TRY_HARDER` hint,
+     *  trading CPU time for better detection of hard to read codes. Defaults
+     *  to false.
+     */
     public constructor(
         requestedFormats: Array<Html5QrcodeSupportedFormats>,
         verbose: boolean,
-        logger: Logger) {
+        logger: Logger,
+        tryHarder?: boolean | undefined) {
         if (!ZXing) {
             throw "Use html5qrcode.min.js without edit, ZXing not found.";
         }
@@ -76,8 +85,7 @@ export class ZXingHtml5QrcodeDecoder implements QrcodeDecoderAsync {
         const formats = this.createZXingFormats(requestedFormats);
         const hints = new Map();
         hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, formats);
-        // TODO(minhazav): Make this configurable by developers.
-        hints.set(ZXing.DecodeHintType.TRY_HARDER, false);
+        hints.set(ZXing.DecodeHintType.TRY_HARDER, tryHarder === true);
         this.hints = hints;
     }
 
@@ -112,8 +120,20 @@ export class ZXingHtml5QrcodeDecoder implements QrcodeDecoderAsync {
             text: result.text,
             format: QrcodeResultFormat.create(
                 this.toHtml5QrcodeSupportedFormats(result.format)),
-                debugData: this.createDebugData()
+            debugData: this.createDebugData(),
+            rawBytes: this.getRawBytes(result)
         };
+    }
+
+    /**
+     * Returns raw bytes from the ZXing result, or undefined if not available.
+     */
+    private getRawBytes(result: any): Uint8Array | undefined {
+        if (!result || typeof result.getRawBytes !== "function") {
+            return undefined;
+        }
+        const rawBytes = result.getRawBytes();
+        return rawBytes instanceof Uint8Array ? rawBytes : undefined;
     }
 
     private createReverseFormatMap(): Map<any, Html5QrcodeSupportedFormats> {
