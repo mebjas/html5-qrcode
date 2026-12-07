@@ -41,4 +41,19 @@ export interface ExperimentalFeaturesConfig {
      *  - https://web.dev/shape-detection/#barcodedetector
      */
     useBarCodeDetectorIfSupported?: boolean | undefined;
+
+    /**
+     * Set this flag to true to enable the ZXing `TRY_HARDER` decode hint.
+     *
+     * With this hint, ZXing spends more CPU time per frame looking for a code,
+     * which can help with hard to read codes (small, blurry, low contrast or
+     * damaged), at the cost of slower scans and higher battery usage,
+     * especially on low end devices.
+     *
+     * This only applies when decoding with zxing-js. It has no effect on
+     * frames decoded by the native {@class BarcodeDetector}.
+     *
+     * This is false by default.
+     */
+    tryHarder?: boolean | undefined;
 }

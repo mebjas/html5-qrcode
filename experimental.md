@@ -26,3 +26,20 @@ Not supported on:
 
 ### More references
 -   [https://web.dev/shape-detection/#barcodedetector](https://web.dev/shape-detection/#barcodedetector)
+
+## ZXing `TRY_HARDER` hint
+
+Set `experimentalFeatures.tryHarder` to `true` to enable the ZXing
+`TRY_HARDER` decode hint. ZXing then spends more CPU time per frame, which can
+help with hard to read codes (small, blurry, low contrast or damaged) at the
+cost of slower scans and higher battery usage. This only applies to frames
+decoded with zxing-js, not the native `BarcodeDetector`. It's `false` by
+default.
+
+```js
+const html5QrCode = new Html5Qrcode("reader", {
+    experimentalFeatures: {
+        tryHarder: true
+    }
+});
+```

@@ -1,4 +1,5 @@
 import { expect } from "chai";
+import * as ZXing from "../third_party/zxing-js.umd";
 
 import {
     BaseLoggger,
@@ -157,5 +158,51 @@ describe("Issue #824 - Html5QrcodeShim BarcodeDetector fallback", () => {
             .to.be.instanceOf(ZXingHtml5QrcodeDecoder);
         expect((shim as any).secondaryDecoder).to.be.undefined;
         expect(warnings.some((w) => w.includes("BarcodeDetector"))).to.be.true;
+    });
+});
+
+describe("Issue #669 - experimentalFeatures.tryHarder", () => {
+    const formats = [Html5QrcodeSupportedFormats.QR_CODE];
+
+    function tryHarderHint(decoder: ZXingHtml5QrcodeDecoder): any {
+        return (decoder as any).hints.get(ZXing.DecodeHintType.TRY_HARDER);
+    }
+
+    function decoderOf(html5Qrcode: Html5Qrcode): ZXingHtml5QrcodeDecoder {
+        const shim = (html5Qrcode as any).qrcode;
+        // In jsdom BarcodeDetector is not available, so zxing-js is primary.
+        expect(shim.primaryDecoder).to.be.instanceOf(ZXingHtml5QrcodeDecoder);
+        return shim.primaryDecoder;
+    }
+
+    it("ZXing decoder doesn't set TRY_HARDER by default", () => {
+        const decoder = new ZXingHtml5QrcodeDecoder(
+            formats, false, new BaseLoggger(false));
+        expect(tryHarderHint(decoder)).to.equal(false);
+    });
+
+    it("ZXing decoder sets TRY_HARDER when enabled", () => {
+        const decoder = new ZXingHtml5QrcodeDecoder(
+            formats, false, new BaseLoggger(false), /* tryHarder= */ true);
+        expect(tryHarderHint(decoder)).to.equal(true);
+    });
+
+    it("Html5Qrcode plumbs the flag through to the ZXing decoder", () => {
+        const container = document.createElement("div");
+        container.id = "reader-stream-c-669";
+        document.body.appendChild(container);
+        try {
+            expect(tryHarderHint(decoderOf(
+                new Html5Qrcode(container.id)))).to.equal(false);
+            expect(tryHarderHint(decoderOf(
+                new Html5Qrcode(container.id, { verbose: false }))))
+                .to.equal(false);
+            expect(tryHarderHint(decoderOf(new Html5Qrcode(container.id, {
+                verbose: false,
+                experimentalFeatures: { tryHarder: true }
+            })))).to.equal(true);
+        } finally {
+            document.body.removeChild(container);
+        }
     });
 });

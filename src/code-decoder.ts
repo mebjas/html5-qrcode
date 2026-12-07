@@ -35,11 +35,21 @@ export class Html5QrcodeShim implements RobustQrcodeDecoderAsync {
     private executionResults: Array<number> = [];
     private wasPrimaryDecoderUsedInLastDecode = false;
 
+    /**
+     * @param requestedFormats formats to decode.
+     * @param useBarCodeDetectorIfSupported use {@class BarcodeDetector} if
+     *  supported by the browser.
+     * @param verbose verbosity flag.
+     * @param logger logger instance.
+     * @param tryHarder optional, if true enables the ZXing `TRY_HARDER` hint
+     *  for the zxing-js decoder. Defaults to false.
+     */
     public constructor(
         requestedFormats: Array<Html5QrcodeSupportedFormats>,
         useBarCodeDetectorIfSupported: boolean,
         verbose: boolean,
-        logger: Logger) {
+        logger: Logger,
+        tryHarder?: boolean | undefined) {
         this.verbose = verbose;
 
         // Use BarcodeDetector library if enabled by config and is supported.
@@ -53,10 +63,10 @@ export class Html5QrcodeShim implements RobustQrcodeDecoderAsync {
             // between 'BarcodeDetector' and 'zxing-js' to compensate for
             // quality gaps between the two.
             this.secondaryDecoder = new ZXingHtml5QrcodeDecoder(
-                requestedFormats, verbose, logger);
+                requestedFormats, verbose, logger, tryHarder);
         } else {
             this.primaryDecoder = new ZXingHtml5QrcodeDecoder(
-                requestedFormats, verbose, logger);
+                requestedFormats, verbose, logger, tryHarder);
         }
     }
 

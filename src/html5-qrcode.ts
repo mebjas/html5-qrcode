@@ -332,7 +332,9 @@ export class Html5Qrcode {
             this.getSupportedFormats(configOrVerbosityFlag),
             this.getUseBarCodeDetectorIfSupported(configObject),
             this.verbose,
-            this.logger);
+            this.logger,
+            !!experimentalFeatureConfig
+                && experimentalFeatureConfig.tryHarder === true);
 
         this.foreverScanTimeout;
         this.shouldScan = true;
