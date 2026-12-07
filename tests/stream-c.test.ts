@@ -161,6 +161,64 @@ describe("Issue #824 - Html5QrcodeShim BarcodeDetector fallback", () => {
     });
 });
 
+/**
+ * Renders {@code text} as a QR code into a canvas-like object that is enough
+ * for ZXing's HTMLCanvasElementLuminanceSource (jsdom has no 2D context).
+ */
+function createQrCanvas(text: string): HTMLCanvasElement {
+    const size = 120;
+    const bitMatrix = new (ZXing as any).QRCodeWriter().encode(
+        text, (ZXing as any).BarcodeFormat.QR_CODE, size, size, new Map());
+    const width = bitMatrix.getWidth();
+    const height = bitMatrix.getHeight();
+    const data = new Uint8ClampedArray(width * height * 4);
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            const value = bitMatrix.get(x, y) ? 0 : 255;
+            const offset = (y * width + x) * 4;
+            data[offset] = value;
+            data[offset + 1] = value;
+            data[offset + 2] = value;
+            data[offset + 3] = 255;
+        }
+    }
+    return {
+        width: width,
+        height: height,
+        getContext: () => ({
+            getImageData: () => ({ data: data, width: width, height: height })
+        })
+    } as unknown as HTMLCanvasElement;
+}
+
+describe("Issue #435 - QrcodeResult.rawBytes", () => {
+    const formats = [Html5QrcodeSupportedFormats.QR_CODE];
+
+    it("ZXing decoder populates rawBytes for a real QR code", async () => {
+        const decoder = new ZXingHtml5QrcodeDecoder(
+            formats, false, new BaseLoggger(false));
+        const result = await decoder.decodeAsync(
+            createQrCanvas("html5-qrcode"));
+        expect(result.text).to.equal("html5-qrcode");
+        expect(result.format!.format)
+            .to.equal(Html5QrcodeSupportedFormats.QR_CODE);
+        expect(result.rawBytes).to.be.instanceOf(Uint8Array);
+        expect(result.rawBytes!.length).to.be.greaterThan(0);
+    });
+
+    it("rawBytes is undefined when ZXing returns no raw bytes", () => {
+        const decoder = new ZXingHtml5QrcodeDecoder(
+            formats, false, new BaseLoggger(false));
+        const getRawBytes = (decoder as any).getRawBytes.bind(decoder);
+        expect(getRawBytes({ getRawBytes: () => null })).to.be.undefined;
+        expect(getRawBytes({ getRawBytes: () => undefined })).to.be.undefined;
+        expect(getRawBytes({})).to.be.undefined;
+        expect(getRawBytes(null)).to.be.undefined;
+        const bytes = new Uint8Array([1, 2, 3]);
+        expect(getRawBytes({ getRawBytes: () => bytes })).to.equal(bytes);
+    });
+});
+
 describe("Issue #669 - experimentalFeatures.tryHarder", () => {
     const formats = [Html5QrcodeSupportedFormats.QR_CODE];
 

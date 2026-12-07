@@ -208,6 +208,19 @@ export interface QrcodeResult {
 
     /** Data class for QR code result used for debugging. */
     debugData?: QrcodeResultDebugData;
+
+    /**
+     * Raw bytes of the decoded symbol, as returned by ZXing's
+     * `Result.getRawBytes()`.
+     *
+     * For QR codes these are the raw codewords (including mode and length
+     * headers), not just the payload.
+     *
+     * This is `undefined` when the code was decoded by the native
+     * {@class BarcodeDetector} or when raw bytes are not available for the
+     * format.
+     */
+    rawBytes?: Uint8Array | undefined;
 }
 
 /**

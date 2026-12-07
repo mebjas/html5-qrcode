@@ -120,8 +120,20 @@ export class ZXingHtml5QrcodeDecoder implements QrcodeDecoderAsync {
             text: result.text,
             format: QrcodeResultFormat.create(
                 this.toHtml5QrcodeSupportedFormats(result.format)),
-                debugData: this.createDebugData()
+            debugData: this.createDebugData(),
+            rawBytes: this.getRawBytes(result)
         };
+    }
+
+    /**
+     * Returns raw bytes from the ZXing result, or undefined if not available.
+     */
+    private getRawBytes(result: any): Uint8Array | undefined {
+        if (!result || typeof result.getRawBytes !== "function") {
+            return undefined;
+        }
+        const rawBytes = result.getRawBytes();
+        return rawBytes instanceof Uint8Array ? rawBytes : undefined;
     }
 
     private createReverseFormatMap(): Map<any, Html5QrcodeSupportedFormats> {
