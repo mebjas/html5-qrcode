@@ -1,388 +1,361 @@
-# Html5-QRCode 
+# html5-qrcode
 
-## Important - Looking for new owners for this project.
+[![CircleCI](https://dl.circleci.com/status-badge/img/gh/mebjas/html5-qrcode/tree/master.svg?style=svg)](https://dl.circleci.com/status-badge/redirect/gh/mebjas/html5-qrcode/tree/master)
+[![GitHub issues](https://img.shields.io/github/issues/mebjas/html5-qrcode)](https://github.com/mebjas/html5-qrcode/issues)
+[![Latest GitHub tag](https://img.shields.io/github/v/tag/mebjas/html5-qrcode)](https://github.com/mebjas/html5-qrcode/releases)
+[![License](https://img.shields.io/github/license/mebjas/html5-qrcode)](./LICENSE)
+[![Codacy grade](https://app.codacy.com/project/badge/Grade/51e4f0ef8b0b42e1b93ce29875dd23a0)](https://app.codacy.com/gh/mebjas/html5-qrcode/dashboard?utm_source=github.com&utm_medium=referral&utm_content=mebjas/html5-qrcode&utm_campaign=Badge_Grade)
+[![Chat on Gitter](https://badges.gitter.im/html5-qrcode/community.svg)](https://gitter.im/html5-qrcode/community)
 
-If interested, please reach out at `minhazav@gmail.com`.
+[![GitHub release downloads](https://img.shields.io/github/downloads/mebjas/html5-qrcode/total?label=Github%20downloads&style=for-the-badge)](https://github.com/mebjas/html5-qrcode/releases)
+[![Weekly npm downloads](https://img.shields.io/npm/dw/html5-qrcode?label=npm%20downloads&style=for-the-badge)](https://www.npmjs.com/package/html5-qrcode)
+[![html5-qrcode articles on Medium](https://img.shields.io/badge/Medium-12100E?style=for-the-badge&logo=medium&logoColor=white)](https://minhazav.medium.com/list/qr-code-scanning-library-for-html5-javascript-c485a7bedd3d?utm_source=Github_HTML5_Qrcode&utm_medium=Readme_how_to_use&utm_campaign=qr_code_list)
 
-## Html5-QRCode 
+Scan QR codes and barcodes in a web browser using a camera or an image file.
+Use the built-in scanner UI or connect the decoder to your own controls.
+Decoding runs on the device.
 
-> **Important** The project is in maintenance mode until further notice. The author shall not be able to make any bug fixes or improvements for the time-being. Pull requests also won't be merged for the timebeing. If you have a fork you can maintain - please share the details to minhazav@gmail.com. I am happy to advertise them here!
-> Ok to use the project as is. Example: [scanapp.org](https://scanapp.org).
+**[Try the live demo][demo]** · [Quick start](#quick-start) · [Compare the UIs](#demo) · [Test images](#test-images) · [API reference][api] · [Changelog](./changelog.md)
 
-## Lightweight & cross platform QR Code and Bar code scanning library for the web
+> **Maintenance mode.** The project is [looking for new maintainers](#maintainers-and-contributions).
+> Please check the project status before starting a pull request.
 
-Use this lightweight library to easily / quickly integrate QR code, bar code, and other common code scanning capabilities to your web application.
+<a name="how-to-use"></a>
 
-## Key highlights
--   🔲 Support scanning [different types of bar codes and QR codes](#supported-code-formats).
+## Quick start
 
--   🖥 Supports [different platforms](#supported-platforms) be it Android, IOS, MacOs, Windows or Linux
+Save this as `index.html` and serve it over HTTPS or on localhost. Choose an
+image to test without a camera, or allow camera access and start scanning.
 
--   🌐 Supports [different browsers](#supported-platforms) like Chrome, Firefox, Safari, Edge, Opera ...
+```html
+<!doctype html>
+<html lang="en">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scan a QR code or barcode</title>
+<pre id="result" role="status" style="white-space: pre-wrap; overflow-wrap: anywhere"></pre>
+<div id="reader" style="width: 100%; max-width: 480px"></div>
+<script src="https://unpkg.com/html5-qrcode@2.3.9/html5-qrcode.min.js"></script>
+<script>
+  const scanner = new Html5QrcodeScanner("reader", { fps: 10 }, false);
+  const output = document.getElementById("result");
+  scanner.render((text) => {
+    if (output.textContent !== text) output.textContent = text;
+  });
+</script>
+</html>
+```
 
--   📷 Supports scanning with camera as well as local files
+Try [this QR image](./assets/readme/example-qr.png). You should see
+`https://example.org/` as text. Treat decoded data as untrusted input.
+Use `textContent` to display it and let the user decide whether to open a link.
 
--   ➡️ Comes with an [end to end library with UI](#easy-mode---with-end-to-end-scanner-user-interface) as well as a [low level library to build your own UI with](#pro-mode---if-you-want-to-implement-your-own-user-interface).
+**Using npm?** Run `npm install html5-qrcode@2.3.9` and use
+`import { Html5QrcodeScanner } from "html5-qrcode";` in your app in place of
+the CDN script. For a working example with no CDN dependency, see
+[plain HTML](./examples/html5/).
 
--   🔦 Supports customisations like [flash/torch support](#showtorchbuttonifsupported---boolean--undefined), zooming etc.
+<a name="screenshots"></a>
 
+## Demo
 
-Supports two kinds of APIs
+| [html5-qrcode out of the box](#quick-start) | [ScanApp][scanner] — built with html5-qrcode |
+| :---: | :---: |
+| `Html5QrcodeScanner` · Built-in UI | `Html5Qrcode` · Custom UI |
+| [<img src="./assets/readme/html5-qrcode-scanner.gif" width="312" alt="The quick start shows the default camera controls and prints https://example.org/ above the video.">](#quick-start) | [<img src="./assets/readme/scanapp-camera.gif" width="312" alt="ScanApp uses html5-qrcode to read the same QR code, then shows the link in a result panel with a Copy action.">][scanner] |
 
--   `Html5QrcodeScanner` — End-to-end scanner with UI, integrate with less than ten lines of code.
-    
--   `Html5Qrcode` — Powerful set of APIs you can use to build your UI without worrying about camera setup, handling permissions, reading codes, etc.
+The [quick start](#quick-start) uses the built-in camera controls and displays
+the decoded text. ScanApp uses a customized version of `Html5Qrcode` to build
+its own viewfinder, pause after a scan and offer actions such as **Open**,
+**Copy** and **Share**. See [custom controls](#pro-mode-with-custom-controls)
+to build your own interface.
 
-> Support for scanning local files on the device is a new addition and helpful for the web browser which does not support inline web-camera access in smartphones. **Note:** This doesn't upload files to any server — everything is done locally.
+<details>
+<summary>Open the developer demo on your phone</summary>
 
-[![CircleCI](https://dl.circleci.com/status-badge/img/gh/mebjas/html5-qrcode/tree/master.svg?style=svg)](https://dl.circleci.com/status-badge/redirect/gh/mebjas/html5-qrcode/tree/master) [![GitHub issues](https://img.shields.io/github/issues/mebjas/html5-qrcode)](https://github.com/mebjas/html5-qrcode/issues) [![GitHub tag (latest by date)](https://img.shields.io/github/v/tag/mebjas/html5-qrcode)](https://github.com/mebjas/html5-qrcode/releases) ![GitHub](https://img.shields.io/github/license/mebjas/html5-qrcode) [![Codacy Badge](https://app.codacy.com/project/badge/Grade/51e4f0ef8b0b42e1b93ce29875dd23a0)](https://www.codacy.com/gh/mebjas/html5-qrcode/dashboard?utm_source=github.com&amp;utm_medium=referral&amp;utm_content=mebjas/html5-qrcode&amp;utm_campaign=Badge_Grade) [![Gitter](https://badges.gitter.im/html5-qrcode/community.svg)](https://gitter.im/html5-qrcode/community?utm_source=badge&utm_medium=badge&utm_campaign=pr-badge)
+Scan this QR code with your phone's camera or [open the same page](https://scanapp.org/html5-qrcode-demo/).
+Then point the scanner at one of the [test images](#test-images).
 
-![GitHub all releases](https://img.shields.io/github/downloads/mebjas/html5-qrcode/total?label=Github%20downloads&style=for-the-badge) [![npm](https://img.shields.io/npm/dw/html5-qrcode?label=npm%20downloads&style=for-the-badge)](https://www.npmjs.com/package/html5-qrcode) [![](https://img.shields.io/badge/Medium-12100E?style=for-the-badge&logo=medium&logoColor=white)](https://bit.ly/3CZiASv)
+Without a camera, [run the EAN-13 sample][sample] or
+[watch the walkthrough](./assets/readme/html5-qrcode-demo.gif).
 
-| <img src="https://scanapp.org/assets/github_assets/pixel6pro-optimised.gif" width="180px" /> | <img src="https://scanapp.org/assets/github_assets/pixel4_barcode_480.gif" width="180px" />|
-| -- | -- |
-| _Demo at [scanapp.org](https://scanapp.org)_ | _Demo at [qrcode.minhazav.dev](https://qrcode.minhazav.dev) - **Scanning different types of codes**_ |
+<img src="./assets/readme/demo-qr.png" width="164" alt="QR code for https://scanapp.org/html5-qrcode-demo/">
 
-## We need your help!
+</details>
 
-![image](https://user-images.githubusercontent.com/3007365/222830114-e5bcca15-bf8a-434e-9f48-339e82a0a4ef.png)
-Help incentivise feature development, bug fixing by supporting the sponsorhip goals of this project. See [list of sponsered feature requests here](https://github.com/mebjas/html5-qrcode/wiki/Feature-request-sponsorship-goals#feature-requests).
+## Choose an API
 
-[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/L3L84G0C8)
+| Your app needs | Use |
+| --- | --- |
+| Camera and file selection with built-in controls | [`Html5QrcodeScanner`](#easy-mode-with-built-in-controls) |
+| Custom buttons or an existing file picker | [`Html5Qrcode`](#pro-mode-with-custom-controls) |
 
-## Documentation
+<a name="easy-mode---with-end-to-end-scanner-user-interface"></a>
 
-The documentation for this project has been moved to [scanapp.org/html5-qrcode-docs](https://scanapp.org/html5-qrcode-docs/).
+### Easy mode with built-in controls
 
--   [Getting started](https://scanapp.org/html5-qrcode-docs/docs/intro)
--   [Supported frameworks](https://scanapp.org/html5-qrcode-docs/docs/supported_frameworks)
--   [Supported 1D and 2D Code formats](https://scanapp.org/html5-qrcode-docs/docs/supported_code_formats)
--   [Detailed API documentation](https://scanapp.org/html5-qrcode-docs/docs/apis)
+Use `Html5QrcodeScanner` for the camera picker, start and stop buttons, and
+image selection. The [quick start](#quick-start) uses this API. Call
+`await scanner.clear()` before removing its container, for example when
+unmounting a component.
+
+To show file selection first, replace the line that creates `scanner` in the
+quick start with the following. Omit the camera entry for a file-only UI.
+
+```js
+const options = {
+  fps: 10,
+  supportedScanTypes: [
+    Html5QrcodeScanType.SCAN_TYPE_FILE,
+    Html5QrcodeScanType.SCAN_TYPE_CAMERA
+  ]
+};
+const scanner = new Html5QrcodeScanner("reader", options, false);
+```
+
+<a name="pro-mode---if-you-want-to-implement-your-own-user-interface"></a>
+
+### Pro mode with custom controls
+
+Use `Html5Qrcode` to supply your own buttons. Call `start()` from a user action,
+handle permission errors and await `stop()` when the user finishes.
+
+<details>
+<summary>Camera example with start, stop and retry</summary>
+
+Use this in place of the quick start example.
+
+```html
+<!doctype html>
+<html lang="en">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Custom camera controls</title>
+<script src="https://unpkg.com/html5-qrcode@2.3.9/html5-qrcode.min.js"></script>
+<button id="start">Start camera</button>
+<button id="stop" disabled>Stop camera</button>
+<pre id="result" role="status" style="white-space: pre-wrap; overflow-wrap: anywhere"></pre>
+<div id="reader" style="max-width: 480px"></div>
+<script>
+  const reader = new Html5Qrcode("reader");
+  const start = document.getElementById("start");
+  const stop = document.getElementById("stop");
+  const output = document.getElementById("result");
+
+  start.onclick = async () => {
+    start.disabled = true;
+    output.textContent = "Starting camera…";
+    try {
+      await reader.start(
+        { facingMode: "environment" },
+        { fps: 10 },
+        (text) => {
+          if (output.textContent !== text) output.textContent = text;
+        }
+      );
+      if (output.textContent === "Starting camera…") {
+        output.textContent = "Point the camera at a code.";
+      }
+      stop.disabled = false;
+    } catch {
+      start.disabled = false;
+      output.textContent = "Could not start the camera. Check access and retry.";
+    }
+  };
+
+  stop.onclick = async () => {
+    stop.disabled = true;
+    try {
+      await reader.stop();
+      output.textContent = "Camera stopped.";
+      start.disabled = false;
+    } catch {
+      stop.disabled = false;
+      output.textContent = "Could not stop the camera. Try again.";
+    }
+  };
+</script>
+</html>
+```
+
+</details>
+
+For an image file, stop any active camera on the same reader first.
+Pass a browser `File` from an `<input type="file" accept="image/*">` to
+`await reader.scanFile(file, false)` to get the decoded text. Use
+`await reader.scanFileV2(file, false)` for the full result, including format.
+The second argument controls the image preview. Handle a rejected promise
+when an image cannot be read.
+
+## Test images
+
+Select a barcode to open its full-size PNG. Save it for a file scan or display it
+on another screen for a camera test. Compare results as strings to preserve
+leading zeros. To try your own payload, [make a test QR code][generate]
+using non-sensitive data.
+
+[2D codes](#two-dimensional-codes) · [Linear barcodes](#linear-barcodes) ·
+[Supplements](#upc-and-ean-supplements) · [Compatibility checks](#decoder-compatibility-checks)
+
+### Two-dimensional codes
+
+| Format | PNG | Expected text |
+| --- | :---: | --- |
+| QR Code<br>`QR_CODE` | [<img src="./assets/readme/example-qr.png" width="132" alt="Open QR Code sample">](./assets/readme/example-qr.png) | `https://example.org/` |
+| Aztec<br>`AZTEC` | [<img src="./assets/readme/aztec.png" width="132" alt="Open Aztec sample">](./assets/readme/aztec.png) | `AZTEC-42` |
+| Data Matrix<br>`DATA_MATRIX` | [<img src="./assets/readme/data-matrix.png" width="120" alt="Open Data Matrix sample">](./assets/readme/data-matrix.png) | `DM-1042` |
+| PDF417<br>`PDF_417` | [<img src="./assets/readme/pdf-417.png" width="222" alt="Open PDF417 sample">](./assets/readme/pdf-417.png) | `TICKET-1042` |
+
+### Linear barcodes
+
+| Format | PNG | Expected text |
+| --- | :---: | --- |
+| Code 39<br>`CODE_39` | [<img src="./assets/readme/code-39.png" width="281" alt="Open Code 39 sample">](./assets/readme/code-39.png) | `ABC-1234` |
+| Code 128<br>`CODE_128` | [<img src="./assets/readme/code-128.png" width="286" alt="Open Code 128 sample">](./assets/readme/code-128.png) | `ITEM-1042` |
+| Interleaved 2 of 5<br>`ITF` | [<img src="./assets/readme/itf.png" width="246" alt="Open Interleaved 2 of 5 sample">](./assets/readme/itf.png) | `12345678` |
+| EAN-8<br>`EAN_8` | [<img src="./assets/readme/ean-8.png" width="214" alt="Open EAN-8 sample">](./assets/readme/ean-8.png) | `12345670` |
+| EAN-13<br>`EAN_13` | [<img src="./assets/readme/ean-13.png" width="226" alt="Open EAN-13 sample">](./assets/readme/ean-13.png) | `1234567890913` |
+| UPC-A<br>`UPC_A` | [<img src="./assets/readme/upc-a.png" width="246" alt="Open UPC-A sample">](./assets/readme/upc-a.png) | `012345000058` |
+| UPC-E<br>`UPC_E` | [<img src="./assets/readme/upc-e.png" width="158" alt="Open UPC-E sample">](./assets/readme/upc-e.png) | `01234558` |
+| GS1 DataBar Omnidirectional<br>`RSS_14` | [<img src="./assets/readme/rss-14.png" width="246" alt="Open GS1 DataBar Omnidirectional sample">](./assets/readme/rss-14.png) | `09521234543213` |
+
+### UPC and EAN supplements
+
+Both images encode EAN-13 `9520123456788` plus a supplemental barcode.
+In file tests, `decodedText` contained only the EAN-13 number. Check the
+supplement separately if your application needs it.
+
+| Format | PNG | Supplement |
+| --- | :---: | --- |
+| EAN-13 + 2<br>`UPC_EAN_EXTENSION` | [<img src="./assets/readme/ean-plus-2.png" width="245" alt="Open EAN-13 + 2 sample">](./assets/readme/ean-plus-2.png) | `05` |
+| EAN-13 + 5<br>`UPC_EAN_EXTENSION` | [<img src="./assets/readme/ean-plus-5.png" width="286" alt="Open EAN-13 + 5 sample">](./assets/readme/ean-plus-5.png) | `51234` |
+
+### Decoder compatibility checks
+
+These four images are valid test inputs. In Chrome without a native
+`BarcodeDetector`, html5-qrcode 2.3.9 did not decode them. Use them to check
+device support and how your app handles a missed scan.
+
+| Format | PNG | Encoded data |
+| --- | :---: | --- |
+| Codabar<br>`CODABAR` | [<img src="./assets/readme/codabar.png" width="254" alt="Open Codabar sample">](./assets/readme/codabar.png) | `A123456B` |
+| Code 93<br>`CODE_93` | [<img src="./assets/readme/code-93.png" width="274" alt="Open Code 93 sample">](./assets/readme/code-93.png) | `ABC-1234` |
+| MaxiCode<br>`MAXICODE` | [<img src="./assets/readme/maxicode.png" width="153" alt="Open MaxiCode sample">](./assets/readme/maxicode.png) | `PARCEL-1042` |
+| GS1 DataBar Expanded<br>`RSS_EXPANDED` | [<img src="./assets/readme/rss-expanded.png" width="341" alt="Open GS1 DataBar Expanded sample">](./assets/readme/rss-expanded.png) | `(01)09521234543213`<br>`(3103)000123` |
+
+## Supported code formats
+
+The [format enum](./src/core.ts) lists the values you can pass to
+`formatsToSupport`. A format name alone does not guarantee that a particular
+browser or decoder can read it.
+
+-   **Two-dimensional codes** — QR Code, Aztec, Data Matrix and PDF417.
+-   **Linear barcodes** — Code 39, Code 128, ITF, EAN-8, EAN-13, UPC-A, UPC-E,
+    RSS-14 and RSS Expanded. Some decoders return UPC-A as EAN-13 with a leading zero.
+-   **Decoder-specific support** — Code 93 and Codabar depend on a compatible
+    native detector in this build. The bundled ZXing reader does not enable them
+    or MaxiCode. Test the exact formats you need on your target devices.
+
+<a name="scanning-only-specific-formats"></a>
+
+For QR-only scanning, pass `formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE]`
+in the **constructor** options for either API. When using npm, import
+`Html5QrcodeSupportedFormats` and `Html5QrcodeScanType` as needed.
+
+## Configuration
+
+With `Html5QrcodeScanner`, pass the options in the constructor. With
+`Html5Qrcode`, pass camera options as the second argument to `start()`.
+
+| Camera option | When to use it |
+| --- | --- |
+| `fps` | Target decode attempts per second. Start with 10 and reduce it if CPU usage is high. |
+| `qrbox` | Limit scanning to a region such as `{ width: 250, height: 140 }` for a wide barcode. Omit it to scan the full frame. |
+| `aspectRatio` | Request a video width-to-height ratio, for example `16 / 9`. The camera must support it. |
+| `disableFlip` | Set to `true` only when you know the input cannot be mirrored. |
+
+For a [responsive scan region](https://scanapp.org/blog/2022/01/09/setting-dynamic-qr-box-size-in-html5-qrcode.html),
+use a function instead of fixed dimensions.
+
+```js
+function qrbox(width, height) {
+  const size = Math.floor(Math.min(width, height) * 0.75);
+  return { width: size, height: size };
+}
+```
+
+The built-in UI also accepts `supportedScanTypes`, `rememberLastUsedCamera`,
+`showTorchButtonIfSupported` and `showZoomSliderIfSupported`. Set
+`rememberLastUsedCamera: false` to avoid resuming the previous camera
+automatically. Torch and zoom controls depend on device capabilities.
 
 ## Supported platforms
 
-We are working continuously on adding support for more and more platforms. If you find a platform or a browser where the library is not working, please feel free to file an issue. Check the [demo link](https://blog.minhazav.dev/research/html5-qrcode.html) to test it out.
+Test camera access and image selection separately on the browsers you support.
+Camera access requires a secure context such as HTTPS or localhost and user
+permission. A phone opening your laptop's plain HTTP address is a common
+development pitfall.
 
-**Legends**
--   ![](https://scanapp.org/assets/github_assets/done.png) Means full support — inline webcam and file based 
--   ![](https://scanapp.org/assets/github_assets/partial.png) Means partial support — only file based, webcam in progress
+| Symptom | What to check |
+| --- | --- |
+| Camera prompt never appears | Check the origin, browser and OS permissions, and any [iframe camera policy](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia#permissions_policy). Offer an image picker as a fallback. |
+| Camera is busy after navigation | Await `scanner.clear()` for the built-in UI or `reader.stop()` for an active custom camera before removing the view. |
+| The same code fires repeatedly | A camera can read the same code in successive frames. Guard one-time actions or stop after the first accepted result. |
+| Many frames have no match | This is normal between codes. Avoid showing a warning on every missed frame. |
+| A barcode fails to scan | Try the entire frame, include the blank margin around the code, and try the original image file. Check the library version and format filter. |
 
-### PC / Mac
+## Working with images and PDFs
 
-| <img src="https://scanapp.org/assets/github_assets/browsers/firefox_48x48.png" alt="Firefox" width="24px" height="24px" /><br/>Firefox | <img src="https://scanapp.org/assets/github_assets/browsers/chrome_48x48.png" alt="Chrome" width="24px" height="24px" /><br/>Chrome | <img src="https://scanapp.org/assets/github_assets/browsers/safari_48x48.png" alt="Safari" width="24px" height="24px" /><br/>Safari | <img src="https://scanapp.org/assets/github_assets/browsers/opera_48x48.png" alt="Opera" width="24px" height="24px" /><br/>Opera | <img src="https://scanapp.org/assets/github_assets/browsers/edge_48x48.png" alt="Edge" width="24px" height="24px" /><br/> Edge
-| --------- | --------- | --------- | --------- | ------- |
-|![](https://scanapp.org/assets/github_assets/done.png)| ![](https://scanapp.org/assets/github_assets/done.png)| ![](https://scanapp.org/assets/github_assets/done.png)| ![](https://scanapp.org/assets/github_assets/done.png) | ![](https://scanapp.org/assets/github_assets/done.png)
+`scanFile()` reads images. If your input is a PDF, render the page as an
+image first. These ScanApp tools can help you test the workflow in your browser.
 
-### Android
-
-| <img src="https://scanapp.org/assets/github_assets/browsers/chrome_48x48.png" alt="Chrome" width="24px" height="24px" /><br/>Chrome | <img src="https://scanapp.org/assets/github_assets/browsers/firefox_48x48.png" alt="Firefox" width="24px" height="24px" /><br/>Firefox | <img src="https://scanapp.org/assets/github_assets/browsers/edge_48x48.png" alt="Edge" width="24px" height="24px" /><br/> Edge | <img src="https://scanapp.org/assets/github_assets/browsers/opera_48x48.png" alt="Opera" width="24px" height="24px" /><br/>Opera | <img src="https://scanapp.org/assets/github_assets/browsers/opera-mini_48x48.png" alt="Opera-Mini" width="24px" height="24px" /><br/> Opera Mini | <img src="https://scanapp.org/assets/github_assets/browsers/uc_48x48.png" alt="UC" width="24px" height="24px" /> <br/> UC
-| --------- | --------- | --------- | --------- |  --------- | --------- |
-|![](https://scanapp.org/assets/github_assets/done.png)| ![](https://scanapp.org/assets/github_assets/done.png)| ![](https://scanapp.org/assets/github_assets/done.png)| ![](https://scanapp.org/assets/github_assets/done.png)| ![](https://scanapp.org/assets/github_assets/partial.png) | ![](https://scanapp.org/assets/github_assets/partial.png) 
-
-### IOS
-
-| <img src="https://scanapp.org/assets/github_assets/browsers/safari_48x48.png" alt="Safari" width="24px" height="24px" /><br/>Safari | <img src="https://scanapp.org/assets/github_assets/browsers/chrome_48x48.png" alt="Chrome" width="24px" height="24px" /><br/>Chrome | <img src="https://scanapp.org/assets/github_assets/browsers/firefox_48x48.png" alt="Firefox" width="24px" height="24px" /><br/>Firefox | <img src="https://scanapp.org/assets/github_assets/browsers/edge_48x48.png" alt="Edge" width="24px" height="24px" /><br/> Edge 
-| --------- | --------- | --------- | --------- |
-|![](https://scanapp.org/assets/github_assets/done.png)| ![](https://scanapp.org/assets/github_assets/done.png)* | ![](https://scanapp.org/assets/github_assets/done.png)* | ![](https://scanapp.org/assets/github_assets/partial.png) 
-
-
-> \* Supported for IOS versions >= 15.1
->
-> Before version 15.1, Webkit for IOS is used by Chrome, Firefox, and other browsers in IOS and they do not have webcam permissions yet. There is an ongoing issue on fixing the support for iOS - [issue/14](https://github.com/mebjas/html5-qrcode/issues/14)
-
-### Framework support
-The library can be easily used with several other frameworks, I have been adding examples for a few of them and would continue to add more.
-
-|<img src="https://scanapp.org/assets/github_assets/html5.png" width="30px" />| <img src="https://scanapp.org/assets/github_assets/vuejs.png" width="30px" />|<img src="https://scanapp.org/assets/github_assets/electron.png" width="30px" /> | <img src="https://scanapp.org/assets/github_assets/react.svg" width="30px" /> | <img src="https://seeklogo.com/images/L/lit-logo-6B43868CDC-seeklogo.com.png" width="30px" />
-| -------- | -------- | -------- | -------- | -------- |
-| [Html5](./examples/html5) | [VueJs](./examples/vuejs) | [ElectronJs](./examples/electron) | [React](https://github.com/scanapp-org/html5-qrcode-react) | [Lit](./examples/lit)
-
-### Supported Code formats
-Code scanning is dependent on [Zxing-js](https://github.com/zxing-js/library) library. We will be working on top of it to add support for more types of code scanning. If you feel a certain type of code would be helpful to have, please file a feature request.
-
-| Code | Example |
-| ---- | ----- |
-| QR Code | <img src="https://scanapp.org/assets/github_assets/qr-code.png" width="200px" /> |
-| AZTEC | <img src="https://scanapp.org/assets/github_assets/aztec.png" /> |
-| CODE_39|  <img src="https://scanapp.org/assets/github_assets/code_39.gif" /> |
-| CODE_93| <img src="https://scanapp.org/assets/github_assets/code_93.gif" />|
-| CODE_128| <img src="https://scanapp.org/assets/github_assets/code_128.gif" />|
-| ITF| <img src="https://scanapp.org/assets/github_assets/itf.png" />|
-| EAN_13|<img src="https://scanapp.org/assets/github_assets/ean13.jpeg" /> |
-| EAN_8| <img src="https://scanapp.org/assets/github_assets/ean8.jpeg" />|
-| PDF_417| <img src="https://scanapp.org/assets/github_assets/pdf417.png" />|
-| UPC_A| <img src="https://scanapp.org/assets/github_assets/upca.jpeg" />|
-| UPC_E| <img src="https://scanapp.org/assets/github_assets/upce.jpeg" />|
-| DATA_MATRIX|<img src="https://scanapp.org/assets/github_assets/datamatrix.png" /> |
-| MAXICODE*| <img src="https://scanapp.org/assets/github_assets/maxicode.gif" /> |
-| RSS_14*| <img src="https://scanapp.org/assets/github_assets/rss14.gif" />|
-| RSS_EXPANDED*|<img src="https://scanapp.org/assets/github_assets/rssexpanded.gif" /> |
-
-> *Formats are not supported by our experimental integration with native
-> BarcodeDetector API integration ([Read more](/experimental.md)).
-
-## Description - [View Demo](https://blog.minhazav.dev/research/html5-qrcode.html)
-
-> See an end to end scanner experience at [scanapp.org](https://scanapp.org).
-
-This is a cross-platform JavaScript library to integrate QR code, bar codes & a few other types of code scanning capabilities to your applications running on HTML5 compatible browser.
-
-Supports:
--   Querying camera on the device (with user permissions)
--   Rendering live camera feed, with easy to use user interface for scanning
--   Supports scanning a different kind of QR codes, bar codes and other formats
--   Supports selecting image files from the device for scanning codes
-
-## How to use
-
-Find detailed guidelines on how to use this library on [scanapp.org/html5-qrcode-docs](https://scanapp.org/html5-qrcode-docs/docs/intro).
-
-## Demo
-<img src="https://scanapp.org/assets/github_assets/qr-code.png" width="200px"><br />
-_Scan this image or visit [blog.minhazav.dev/research/html5-qrcode.html](https://blog.minhazav.dev/research/html5-qrcode.html)_
-
-### For more information
-Check these articles on how to use this library:
-<!-- TODO(mebjas) Mirgate this link to blog.minhazav.dev -->
--   [QR and barcode scanner using HTML and JavaScript](https://minhazav.medium.com/qr-and-barcode-scanner-using-html-and-javascript-2cdc937f793d)
--   [HTML5 QR Code scanning — launched v1.0.1 without jQuery dependency and refactored Promise based APIs](https://blog.minhazav.dev/HTML5-QR-Code-scanning-launched-v1.0.1/).
--   [HTML5 QR Code scanning with JavaScript — Support for scanning the local file and using default camera added (v1.0.5)](https://blog.minhazav.dev/HTML5-QR-Code-scanning-support-for-local-file-and-default-camera/)
-
-## Screenshots
-![screenshot](https://scanapp.org/assets/github_assets/screen.gif)<br />
-_Figure: Screenshot from Google Chrome running on MacBook Pro_
+-   [Scan QR codes from a PDF][pdf-scan] to check which page contains a readable code.
+-   [Convert an image to PDF][image-pdf] to make a test document from a known QR code.
+-   [Compress an image][compress] and compare scans of the original and compressed files.
 
 ## Documentation
-Find the full API documentation at [scanapp.org/html5-qrcode-docs/docs/apis](https://scanapp.org/html5-qrcode-docs/docs/apis).
 
-### Extra optional `configuration` in `start()` method
-Configuration object that can be used to configure both the scanning behavior and the user interface (UI). Most of the fields have default properties that will be used unless a different value is provided. If you do not want to override anything, you can just pass in an empty object `{}`.
+[Getting started](https://scanapp.org/html5-qrcode-docs/docs/intro) ·
+[API reference][api] · [Decoder notes](./experimental.md) ·
+[Report a bug](https://github.com/mebjas/html5-qrcode/issues)
 
-#### `fps` — Integer, Example = 10
-A.K.A frame per second, the default value for this is 2, but it can be increased to get faster scanning. Increasing too high value could affect performance. Value `>1000` will simply fail.
+### Framework support
 
-#### `qrbox` — `QrDimensions` or `QrDimensionFunction` (Optional), Example = `{ width: 250, height: 250 }`
-Use this property to limit the region of the viewfinder you want to use for scanning. The rest of the viewfinder would be shaded. For example, by passing config `{ qrbox : { width: 250, height: 250 } }`, the screen will look like:
-
-<img src="https://scanapp.org/assets/github_assets/screen.gif" />
-
-This can be used to set a rectangular scanning area with config like:
-
-```js
-let config = { qrbox : { width: 400, height: 150 } }
-```
-
-This config also accepts a function of type
-```ts
-/**
-  * A function that takes in the width and height of the video stream 
-* and returns QrDimensions.
-* 
-* Viewfinder refers to the video showing camera stream.
-*/
-type QrDimensionFunction =
-    (viewfinderWidth: number, viewfinderHeight: number) => QrDimensions;
-```
-
-This allows you to set dynamic QR box dimensions based on the video dimensions. See this blog article for example: [Setting dynamic QR box size in Html5-qrcode - ScanApp blog](https://scanapp.org/blog/2022/01/09/setting-dynamic-qr-box-size-in-html5-qrcode.html)
-
-> This might be desirable for bar code scanning.
-
-If this value is not set, no shaded QR box will be rendered and the scanner will scan the entire area of video stream.
-
-#### `aspectRatio` — Float, Example 1.777778 for 16:9 aspect ratio
-Use this property to render the video feed in a certain aspect ratio. Passing a nonstandard aspect ratio like `100000:1` could lead to the video feed not even showing up. Ideal values can be:
-| Value | Aspect Ratio | Use Case |
-| ----- | ------------ | -------- |
-|1.333334 | 4:3 | Standard camera aspect ratio |
-|1.777778 | 16:9 | Full screen, cinematic |
-|1.0 | 1:1 | Square view |
-
-If you do not pass any value, the whole viewfinder would be used for scanning. 
-**Note**: this value has to be smaller than the width and height of the `QR code HTML element`.
-
-#### `disableFlip` — Boolean (Optional), default = false
-By default, the scanner can scan for horizontally flipped QR Codes. This also enables scanning QR code using the front camera on mobile devices which are sometimes mirrored. This is `false` by default and I recommend changing this only if:
--   You are sure that the camera feed cannot be mirrored (Horizontally flipped)
--   You are facing performance issues with this enabled.
-
-Here's an example of a normal and mirrored QR Code
-| Normal QR Code | Mirrored QR Code |
-| ----- | ---- |
-| <img src="https://scanapp.org/assets/github_assets/qr-code.png" width="200px" /> | <img src="https://scanapp.org/assets/github_assets/qr-code-flipped.png" width="200px" /><br /> |
-
-#### `rememberLastUsedCamera` — Boolean (Optional), default = true
-If `true` the last camera used by the user and weather or not permission was granted would be remembered in the local storage. If the user has previously granted permissions — the request permission option in the UI will be skipped and the last selected camera would be launched automatically for scanning.
-
-If `true` the library shall remember if the camera permissions were previously
-granted and what camera was last used. If the permissions is already granted for
-"camera", QR code scanning will automatically * start for previously used camera.
-
-#### `supportedScanTypes` - `Array<Html5QrcodeScanType> | []`
-> This is only supported for `Html5QrcodeScanner`.
-
-Default = `[Html5QrcodeScanType.SCAN_TYPE_CAMERA, Html5QrcodeScanType.SCAN_TYPE_FILE]`
-
-This field can be used to:
--   Limit support to either of `Camera` or `File` based scan.
--   Change default scan type.
-
-How to use:
-
-```js
-function onScanSuccess(decodedText, decodedResult) {
-  // handle the scanned code as you like, for example:
-  console.log(`Code matched = ${decodedText}`, decodedResult);
-}
-
-let config = {
-  fps: 10,
-  qrbox: {width: 100, height: 100},
-  rememberLastUsedCamera: true,
-  // Only support camera scan type.
-  supportedScanTypes: [Html5QrcodeScanType.SCAN_TYPE_CAMERA]
-};
-
-let html5QrcodeScanner = new Html5QrcodeScanner(
-  "reader", config, /* verbose= */ false);
-html5QrcodeScanner.render(onScanSuccess);
-```
-
-For file based scan only choose:
-```js
-supportedScanTypes: [Html5QrcodeScanType.SCAN_TYPE_FILE]
-```
-
-For supporting both as it is today, you can ignore this field or set as:
-```js
-supportedScanTypes: [
-  Html5QrcodeScanType.SCAN_TYPE_CAMERA,
-  Html5QrcodeScanType.SCAN_TYPE_FILE]
-```
-
-To set the file based scan as defult change the order:
-```js
-supportedScanTypes: [
-  Html5QrcodeScanType.SCAN_TYPE_FILE,
-  Html5QrcodeScanType.SCAN_TYPE_CAMERA]
-```
-
-#### `showTorchButtonIfSupported` - `boolean | undefined`
-> This is only supported for `Html5QrcodeScanner`.
-
-If `true` the rendered UI will have button to turn flash on or off based on device + browser support. The value is `false` by default.
-
-### Scanning only specific formats
-By default, both camera stream and image files are scanned against all the
-supported code formats.  Both `Html5QrcodeScanner` and `Html5Qrcode` classes can
- be configured to only support a subset of supported formats. Supported formats
-are defined in
-[enum Html5QrcodeSupportedFormats](https://github.com/mebjas/html5-qrcode/blob/master/src/core.ts#L14).
-
-```ts
-enum Html5QrcodeSupportedFormats {
-  QR_CODE = 0,
-  AZTEC,
-  CODABAR,
-  CODE_39,
-  CODE_93,
-  CODE_128,
-  DATA_MATRIX,
-  MAXICODE,
-  ITF,
-  EAN_13,
-  EAN_8,
-  PDF_417,
-  RSS_14,
-  RSS_EXPANDED,
-  UPC_A,
-  UPC_E,
-  UPC_EAN_EXTENSION,
-}
-```
-
-I recommend using this only if you need to explicitly omit support for certain
-formats or want to reduce the number of scans done per second for performance
-reasons.
-
-#### Scanning only QR code with `Html5Qrcode`
-```js
-const html5QrCode = new Html5Qrcode(
-  "reader", { formatsToSupport: [ Html5QrcodeSupportedFormats.QR_CODE ] });
-const qrCodeSuccessCallback = (decodedText, decodedResult) => {
-    /* handle success */
-};
-const config = { fps: 10, qrbox: { width: 250, height: 250 } };
-
-// If you want to prefer front camera
-html5QrCode.start({ facingMode: "user" }, config, qrCodeSuccessCallback);
-```
-
-#### Scanning only QR code and UPC codes with `Html5QrcodeScanner`
-```js
-function onScanSuccess(decodedText, decodedResult) {
-  // Handle the scanned code as you like, for example:
-  console.log(`Code matched = ${decodedText}`, decodedResult);
-}
-
-const formatsToSupport = [
-  Html5QrcodeSupportedFormats.QR_CODE,
-  Html5QrcodeSupportedFormats.UPC_A,
-  Html5QrcodeSupportedFormats.UPC_E,
-  Html5QrcodeSupportedFormats.UPC_EAN_EXTENSION,
-];
-const html5QrcodeScanner = new Html5QrcodeScanner(
-  "reader",
-  {
-    fps: 10,
-    qrbox: { width: 250, height: 250 },
-    formatsToSupport: formatsToSupport
-  },
-  /* verbose= */ false);
-html5QrcodeScanner.render(onScanSuccess);
-```
-
-## Experimental features
-The library now supports some experimental features which are supported in the
-library but not recommended for production usage either due to limited testing
-done or limited compatibility for underlying APIs used. Read more about it [here](/experimental.md).
-Some experimental features include:
--   [Support for BarcodeDetector JavaScript API](/experimental.md)
+[Plain HTML](./examples/html5/) · [React](https://github.com/scanapp-org/html5-qrcode-react) ·
+[Vue](./examples/vuejs/) · [Lit](./examples/lit/) · [Electron](./examples/electron/)
 
 ## How to modify and build
-1.  Code changes should only be made to [/src](./src) only.
 
-2.  Run `npm install` to install all dependencies.
+Run these commands from the repository root.
 
-3.  Run `npm run-script build` to build JavaScript output. The output JavaScript distribution is built to [/dist/html5-qrcode.min.js](./dist/html5-qrcode.min.js). If you are developing on Windows OS, run `npm run-script build-windows`.
+```sh
+npm install
+npm run build
+npm test
+```
 
-4.  Testing
-    -   Run `npm test`
-    -   Run the tests before sending a pull request, all tests should run.
-    -   Please add tests for new behaviors sent in PR.
+On Windows, use `npm run build-windows` and `npm run test_windows`.
+Make library changes in [src](./src/) and add [tests](./tests/).
+The build generates `dist/html5-qrcode.min.js`. Avoid editing generated files by hand.
 
-5.  Send a pull request
-    -   Include code changes only to `./src`. **Do not change `./dist` manually.**
-    -   In the pull request add a comment like
-	  ```text
-	  @all-contributors please add @mebjas for this new feature or tests
-	  ```
-	  -   For calling out your contributions, the bot will update the contributions file.
-    -   Code will be built & published by the author in batches.
+<a name="how-to-contribute"></a>
 
-## How to contribute
-You can contribute to the project in several ways:
+## Maintainers and contributions
 
--   File issue ticket for any observed bug or compatibility issue with the project.
--   File feature request for missing features.
--   Take open bugs or feature request and work on it and send a Pull Request.
--   Write unit tests for existing codebase (which is not covered by tests today). **Help wanted on this** - [read more](./tests).
+The author is looking for new maintainers. Bug fixes, new features and pull
+request merges are currently paused. To discuss taking over or sharing a
+maintained fork, contact `minhazav@gmail.com`.
 
-## Support 💖
+For a [bug report](https://github.com/mebjas/html5-qrcode/issues), include
+the library version, browser, OS, input method and a minimal reproduction.
+Remove personal information from images, decoded content and logs.
 
-This project would not be possible without all of our fantastic contributors and [sponsors](https://github.com/sponsors/mebjas). If you'd like to support the maintenance and upkeep of this project you can [donate via GitHub Sponsors](https://github.com/sponsors/mebjas).
+## Credits
 
-**Sponsor the project for priortising feature requests / bugs relevant to you**. (Depends on scope of ask and bandwidth of the contributors).
+Decoding uses [ZXing for JavaScript](https://github.com/zxing-js/library)
+and the browser's native BarcodeDetector when available.
+
+Thanks to our contributors and [GitHub Sponsors](https://github.com/sponsors/mebjas).
+
+[![Support the project on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/L3L84G0C8)
 
 <!-- sponsors -->
 <a href="https://github.com/webauthor"><img src="https://github.com/webauthor.png" width="40px" alt="webauthor@" /></a>
@@ -390,25 +363,17 @@ This project would not be possible without all of our fantastic contributors and
 <a href="https://github.com/bujjivadu"><img src="https://github.com/bujjivadu.png" width="40px" alt="bujjivadu" /></a>
 <!-- sponsors -->
 
-Help incentivise feature development, bug fixing by supporting the sponsorhip goals of this project. See [list of sponsered feature requests here](https://github.com/mebjas/html5-qrcode/wiki/Feature-request-sponsorship-goals#feature-requests).
-
-Also, huge thanks to following organizations for non monitery sponsorships
+ScanApp provides non-monetary support for the project.
 
 <!-- sponsors -->
-<div>
-	<a href="https://scanapp.org"><img src="https://scanapp.org/assets/svg/scanapp.svg" height="60px" alt="" /></a>
-</div>
+<a href="https://scanapp.org"><img src="https://scanapp.org/assets/svg/scanapp.svg" width="237" alt="ScanApp" /></a>
 <!-- sponsors -->
 
-## Credits
-The decoder used for the QR code reading is from `Zxing-js` https://github.com/zxing-js/library<br />
-
-### More tools from ScanApp
-
-Need to prepare images or work with PDFs? ScanApp also offers free browser tools:
-
-- [Image compressor](https://scanapp.org/image-compressor/?utm_source=github&utm_medium=referral&utm_campaign=html5_qrcode_readme&utm_content=image_compressor) — batch-compress JPG, PNG and WebP images with quality and size controls.
-- [Image to PDF](https://scanapp.org/image-to-pdf/?utm_source=github&utm_medium=referral&utm_campaign=html5_qrcode_readme&utm_content=image_to_pdf) — turn images into individual PDF files.
-- [Scan QR codes from PDF](https://scanapp.org/scan-qr-code-from-pdf/?utm_source=github&utm_medium=referral&utm_campaign=html5_qrcode_readme&utm_content=pdf_qr_scanner) — choose a PDF page and read its QR code without taking a screenshot.
-
-These tools process your files locally in your browser, without uploading them. No signup required.
+[demo]: https://scanapp.org/html5-qrcode-demo/?utm_source=github&utm_medium=referral&utm_campaign=html5_qrcode_readme&utm_content=live_demo
+[sample]: https://scanapp.org/html5-qrcode-demo/?sample=ean-13&utm_source=github&utm_medium=referral&utm_campaign=html5_qrcode_readme&utm_content=ean13_demo
+[scanner]: https://scanapp.org/?utm_source=github&utm_medium=referral&utm_campaign=html5_qrcode_readme&utm_content=camera_example
+[generate]: https://scanapp.org/generate/?utm_source=github&utm_medium=referral&utm_campaign=html5_qrcode_readme&utm_content=test_qr
+[pdf-scan]: https://scanapp.org/scan-qr-code-from-pdf/?utm_source=github&utm_medium=referral&utm_campaign=html5_qrcode_readme&utm_content=pdf_qr_scanner
+[image-pdf]: https://scanapp.org/image-to-pdf/?utm_source=github&utm_medium=referral&utm_campaign=html5_qrcode_readme&utm_content=image_to_pdf
+[compress]: https://scanapp.org/image-compressor/?utm_source=github&utm_medium=referral&utm_campaign=html5_qrcode_readme&utm_content=image_compressor
+[api]: https://scanapp.org/html5-qrcode-docs/docs/apis

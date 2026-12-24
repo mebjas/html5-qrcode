@@ -1,39 +1,44 @@
-<html>
+<!doctype html>
+<html lang="en">
 <head>
-    <title>Html-Qrcode Demo</title>
-<body>
-    <div id="qr-reader" style="width:500px"></div>
-    <div id="qr-reader-results"></div>
-</body>
-<script src="/html5-qrcode.min.js"></script>
-<script>
-    function docReady(fn) {
-        // see if DOM is already available
-        if (document.readyState === "complete"
-            || document.readyState === "interactive") {
-            // call on next available tick
-            setTimeout(fn, 1);
-        } else {
-            document.addEventListener("DOMContentLoaded", fn);
-        }
-    }
-
-    docReady(function () {
-        var resultContainer = document.getElementById('qr-reader-results');
-        var lastResult, countResults = 0;
-        function onScanSuccess(decodedText, decodedResult) {
-            if (decodedText !== lastResult) {
-                ++countResults;
-                lastResult = decodedText;
-                // Handle on success condition with the decoded message.
-                console.log(`Scan result ${decodedText}`, decodedResult);
-            }
-        }
-
-        var html5QrcodeScanner = new Html5QrcodeScanner(
-            "qr-reader", { fps: 10, qrbox: 250 });
-        html5QrcodeScanner.render(onScanSuccess);
-    });
-</script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scan a QR code or barcode</title>
+  <style>
+    body { max-width: 32rem; margin: 2rem auto; padding: 0 1rem; font: 1rem/1.5 system-ui, sans-serif; color: #17212c; }
+    h1 { font-size: 1.5rem; }
+    h2 { font-size: 1rem; margin: 1rem 0 .4rem; }
+    button, select, input { max-width: 100%; padding: .6rem; font: inherit; }
+    button, select { cursor: pointer; }
+    #reader { border-radius: .75rem; overflow: hidden; }
+    #result { margin: 0 0 1rem; max-height: 8rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: #eff5f7; padding: 1rem; border-radius: .75rem; }
+  </style>
 </head>
+<body>
+  <main>
+    <h1>Scan a QR code or barcode</h1>
+    <p>Use the camera or select an image. Try the
+      <a href="../../assets/readme/example-qr.png" download>sample QR code</a>
+      to read <code>https://example.org/</code>.</p>
+    <h2>Last result</h2>
+    <pre id="result" role="status">Waiting for a code…</pre>
+    <div id="reader"></div>
+    <noscript>Enable JavaScript to run the scanner.</noscript>
+  </main>
+  <script src="../../minified/html5-qrcode.min.js"></script>
+  <script>
+    const output = document.getElementById("result");
+    const scanner = new Html5QrcodeScanner("reader", {
+      fps: 10,
+      rememberLastUsedCamera: false
+    }, false);
+
+    scanner.render((text, decoded) => {
+      const format = decoded.result.format?.formatName || "Unknown format";
+      const message = format + "\n" + text;
+      // Avoid duplicate announcements while a code stays in the camera frame.
+      if (output.textContent !== message) output.textContent = message;
+    });
+  </script>
+</body>
 </html>
